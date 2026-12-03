@@ -1,0 +1,16 @@
+**/obj/
+**/bin/
+dist/
+mod/code/*.dll
+*.user
+*.suo
+*.pdb
+*.log
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+steam_appid.txt
+libsteam_api.so
+steam_api64.dll

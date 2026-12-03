@@ -1,0 +1,56 @@
+[h1]Smarter Auto Combat / 智能自动战斗 (v0.1.0)[/h1]
+
+Upgrades the game's built-in Auto-Combat AI into a sharper, more reliable fighter across [b]all 13 cultivation schools[/b] — [b]player-only[/b], zero cheats, zero stat buffs, zero skill balance changes, and 100% manual combat preserved.
+
+[hr][/hr]
+
+[h2]Verified Battle Bench Results (v0.15.5, Identical Seeds)[/h2]
+[list]
+[*][b]1v1 Mirror Duels (All 13 Schools, 65 fights each):[/b] [b]+10.7% Win Rate[/b] (46.2% -> 56.9%) and [b]+7.4% Remaining HP[/b] (11.2% -> 18.6%)
+[*][b]1v3 Group Encounters (18 fights each):[/b] [b]7.2% Faster Clears[/b] (16.6s -> 15.4s) with higher remaining HP (67.2% vs 66.3%) and Focus (74.3% vs 73.0%)
+[*][b]1v1 Chief Boss Fights (18 fights each):[/b] Faster clears (45.3s -> 44.8s)
+[/list]
+
+[hr][/hr]
+
+[h2]What It Improves[/h2]
+[list]
+[*][b]Tactical Skill Scoring:[/b] Replaces semi-random vanilla casts with scoring that weighs expected damage + DPS, multi-hit skills (projectiles, flurries, salvos, charges), AoE hit counts, elemental/combo priming, and fresh DoT/debuff uptime.
+[*][b]Multi-Enemy AoE Aiming:[/b] In multi-enemy fights (2+ foes), Ground, Splash, Line, and piercing Projectile skills aim at the densest predicted enemy cluster instead of tunneling on one target.
+[*][b]School Mechanics Optimization:[/b]
+  [list]
+  [*][b]Charge (Metal):[/b] Strongly favors full-tier charges (85% calm / 80% close / 75% hurt) and holds through minor hits instead of cancelling early.
+  [*][b]Beam (Light):[/b] Longer beam channels (3.0-4.5s) with tighter rest windows (0.15-0.30s) and 1.8x lit scaling.
+  [*][b]Beat (Sword):[/b] 100% on-beat discipline with an 0.8s hurry window.
+  [*][b]Domains, Avatars & Talismans:[/b] Deploys Domains early in groups/bosses and stops wasting 1-per-battle Avatars or Talismans on nearly-dead single targets.
+  [/list]
+[*][b]Faster Reactions & Survival:[/b] Removes the 0.5s opening freeze at battle start, tightens dodge reactions (85% dodge, 0.05-0.12s), triggers Dash-evade against hard CC or imminent hits (<0.35s), interrupts enemy windups/charges/seals with Control skills, and prioritizes emergency heals (<=60% HP) and guards/shields (<=55% HP or recently struck).
+[*][b]Focus & Consumable Discipline:[/b] Conserves Focus below 35% by favoring efficient skills, picks the best-fit HP pill instead of overhealing minor scratches, uses Focus pills below 25% Focus, and disables accidental auto-flee by default.
+[/list]
+
+[hr][/hr]
+
+[h2]Fair Play & Controls[/h2]
+[list]
+[*][b]Player-Only:[/b] All AI improvements are strictly gated to the player unit (`IsPlayer`) — enemy AI is never strengthened.
+[*][b]Controls:[/b] Toggle the native [b]Auto[/b] button in battle anytime. Press [b]Ctrl + F8[/b] to open the in-game settings panel ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i]).
+[*][b]Compatibility:[/b] Built for [b]v0.15.5[/b]. Note that as a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
+[/list]
+
+[h2]Open Source (MIT)[/h2]
+[url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub — Source Code, Benchmarks & Issue Tracker[/url]
+
+[hr][/hr]
+
+[h1]简体中文简介[/h1]
+在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 13 流派，目标版本 [b]0.15.5[/b]）。
+
+[list]
+[*][b]实测收益（同种子 Battle Bench 对比）：[/b]1v1 全流派镜像胜率 [b]+10.7%[/b]（46.2% -> 56.9%）、剩余气血 [b]+7.4%[/b]；1v3 群战清场提速 [b]7.2%[/b]；1v1 头目战同样更稳定高效。
+[*][b]智能选招与群攻瞄准：[/b]综合期望伤害、DPS、多段技能、群攻命中数、反应铺垫与新鲜减益评分，并在 2 敌及以上时自动瞄准最密集敌群。
+[*][b]流派机制与技能时机：[/b]强化蓄力（金系满蓄不轻断）、射线（光系长通道）、节拍（剑系 100% 踩拍），群战/Boss 尽早开领域，残血单怪不浪费化身与符箓。
+[*][b]反应、生存与消耗品：[/b]移除开战 0.5 秒发呆，加快闪避与冲刺躲控/躲高危攻击，优先打断敌方蓄力/读条，按缺口智能吃最合适档位的丹药，默认关闭自动逃跑。
+[*][b]快捷键：[/b]战斗内随时开关原生「自动」，按 [b]Ctrl + F8[/b] 打开本模组设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑）。
+[/list]
+
+开源地址（MIT 协议）：[url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]

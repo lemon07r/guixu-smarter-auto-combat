@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "autoStartInBattle": false,
+  "usePills": true,
+  "useTalismans": true,
+  "allowAutoFlee": false
+}
