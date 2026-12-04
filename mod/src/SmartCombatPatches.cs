@@ -34,12 +34,8 @@ public static class SmartCombatPatches
         PatchMethod(harmony, AccessTools.Method(typeof(CombatWorld), nameof(CombatWorld.Advance), new[] { typeof(double), typeof(CombatCommand) }),
             prefix: nameof(CombatWorldAdvancePrefix));
 
-        PatchMethod(harmony, AccessTools.Method(brains, "Decide"),
-            prefix: nameof(DecidePrefix), postfix: nameof(DecidePostfix), finalizer: nameof(DecideFinalizer));
-        PatchMethod(harmony, AccessTools.Method(brains, "Weighted"),
-            prefix: nameof(WeightedPrefix));
-        PatchMethod(harmony, AccessTools.Method(brains, "Timed"),
-            postfix: nameof(TimedPostfix));
+        PatchMethod(harmony, AccessTools.Method(brains, "Fits"),
+            postfix: nameof(FitsPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "Evade"),
             postfix: nameof(EvadePostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsPill"),
@@ -144,141 +140,60 @@ public static class SmartCombatPatches
         }
     }
 
-    private static void DecidePrefix(object self, IEnumerable units, CombatSetup setup)
-    {
-        if (ModConfig.Current.Enabled && StageAccess.IsPlayer(self))
-        {
-            SmartScoring.BeginDecision(self, units, setup);
-        }
-    }
-
-    private static void DecidePostfix(object self, CombatSetup setup, ref CombatCommand __result)
+    // Tiered ("beat") skills: while the tier gate waits for the tier skill, vanilla blocks every other skill even when
+    // the tier skill is still cooling down. Let short casts fill that dead time if they finish before it is ready.
+    // Also enforces the "use talismans" toggle, since every skill candidate passes through Fits.
+    private static void FitsPostfix(object self, int index, object target, CombatSetup setup, bool hurry, ref bool __result)
     {
         if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
             return;
         }
-
-        var ctx = SmartScoring.CurrentContext;
-        if (ctx == null || !ReferenceEquals(ctx.Self, self) || ctx.Enemies.Count < 2)
-        {
-            return;
-        }
-
-        SkillSpec? activeSpec = null;
-        if (__result.HeldSlots != 0 && __result.PressedSlots != 0)
-        {
-            int idx = BitOperations.TrailingZeroCount((uint)__result.PressedSlots);
-            var skills = StageAccess.SkillsArray(self);
-            if (idx >= 0 && idx < skills.Length)
-            {
-                activeSpec = StageAccess.SlotSpec(skills.GetValue(idx)!);
-            }
-        }
-        else if (StageAccess.Charging(self) is { } chargingSlot)
-        {
-            activeSpec = StageAccess.SlotSpec(chargingSlot);
-        }
-        else
-        {
-            int shine = StageAccess.ShineSlot(self);
-            var skills = StageAccess.SkillsArray(self);
-            if (shine >= 0 && shine < skills.Length)
-            {
-                activeSpec = StageAccess.SlotSpec(skills.GetValue(shine)!);
-            }
-        }
-
-        if (activeSpec == null)
-        {
-            return;
-        }
-
-        object? target = null;
-        string? targetId = StageAccess.TargetId(self);
-        if (targetId != null)
-        {
-            for (int i = 0; i < ctx.Enemies.Count; i++)
-            {
-                if (StageAccess.UnitId(ctx.Enemies[i]) == targetId)
-                {
-                    target = ctx.Enemies[i];
-                    break;
-                }
-            }
-        }
-        target ??= ctx.Enemies[0];
-
-        Spot smartAim = SmartScoring.ComputeSmartAim(self, activeSpec, target, setup);
-        __result = __result with { Aim = smartAim };
-    }
-
-    private static void DecideFinalizer()
-    {
-        SmartScoring.EndDecision();
-    }
-
-    private static bool WeightedPrefix(object self, List<int> candidates, object target, CombatSetup setup, ref int __result)
-    {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
-        {
-            return true;
-        }
-        __result = SmartScoring.PickBestSkill(self, candidates, target, setup);
-        return false;
-    }
-
-    private static void TimedPostfix(object self, SkillSpec spec, object target, CombatSetup setup, ref bool __result)
-    {
-        if (!__result || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
-        {
-            return;
-        }
-
-        if (!ModConfig.Current.UseTalismans && StageAccess.Start(self).Talismans.ContainsKey(spec.Id))
+        var skills = StageAccess.SkillsArray(self);
+        var mine = StageAccess.SlotSpec(skills.GetValue(index)!);
+        if (!ModConfig.Current.UseTalismans && StageAccess.Start(self).Talismans.ContainsKey(mine.Id))
         {
             __result = false;
             return;
         }
-
-        if (spec.Form is SkillForm.Avatar or SkillForm.Domain)
+        if (__result)
         {
-            var ctx = SmartScoring.CurrentContext;
-            if (ctx != null && ctx.Enemies.Count == 1)
-            {
-                int enemyCap = StageAccess.Cap(target);
-                double enemyHpPct = enemyCap > 0 ? 100.0 * StageAccess.Vitality(target) / enemyCap : 100.0;
-                int selfCap = StageAccess.Cap(self);
-                double selfHpPct = selfCap > 0 ? 100.0 * StageAccess.Vitality(self) / selfCap : 100.0;
-                if (enemyHpPct < 15.0 && selfHpPct > 55.0)
-                {
-                    __result = false;
-                    return;
-                }
-            }
+            return;
         }
-
-        if (spec.Damage <= 0.0 && spec.Shape == SkillShape.Self &&
-            !StageAccess.Carries(spec, setup, StageAccess.Healing) &&
-            !StageAccess.Carries(spec, setup, StageAccess.Guarding))
+        if (mine.Focus != null || mine.Vent != null || mine.Tiers is { Keep: true, SpendAt: > 0 })
         {
-            var effects = StageAccess.EffectsList(self);
-            foreach (string id in spec.Effects)
+            return;
+        }
+        double wait = double.PositiveInfinity;
+        bool gated = false;
+        foreach (var slot in skills)
+        {
+            var spec = StageAccess.SlotSpec(slot!);
+            var layered = StageAccess.SlotLayered(slot!);
+            if (spec.Tiers is not { Keep: true, SpendAt: > 0 } tiers || layered == null || layered.Length == 0)
             {
-                if (!setup.Effects.TryGetValue(id, out var effSpec) || effSpec.GoesToEnemy || effSpec.MaxLayers > 1)
-                {
-                    continue;
-                }
-                for (int i = 0; i < effects.Count; i++)
-                {
-                    var st = effects[i]!;
-                    if (StageAccess.EffectSpecOf(st).Id == id && StageAccess.EffectRemaining(st) > 2.5)
-                    {
-                        __result = false;
-                        return;
-                    }
-                }
+                continue;
             }
+            int stacks = StageAccess.StacksOf(self, tiers.Status);
+            if (stacks <= 0 || ReferenceEquals(StageAccess.SlotSpec(layered.GetValue(Math.Min(stacks, layered.Length) - 1)!), spec))
+            {
+                continue;
+            }
+            if (StageAccess.Admits(self, slot!))
+            {
+                return;
+            }
+            gated = true;
+            wait = Math.Min(wait, StageAccess.SlotCooldown(slot!));
+        }
+        if (!gated)
+        {
+            return;
+        }
+        double castT = (mine.Timing?.Windup ?? 0.0) + (mine.Timing?.Impact ?? 0.0) + (mine.Timing?.Recover ?? 0.0);
+        if (castT <= wait + 0.05)
+        {
+            __result = true;
         }
     }
 
@@ -305,13 +220,14 @@ public static class SmartCombatPatches
         }
     }
 
-    private static bool WantsPillPrefix(object self, CombatSetup setup, ref int? __result)
+    // Vanilla pill timing is kept; this only honours the "use pills" toggle.
+    private static bool WantsPillPrefix(object self, ref int? __result)
     {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (!ModConfig.Current.Enabled || ModConfig.Current.UsePills || !StageAccess.IsPlayer(self))
         {
             return true;
         }
-        __result = SmartScoring.PickBestPill(self, setup);
+        __result = null;
         return false;
     }
 

@@ -65,6 +65,7 @@ internal static class StageAccess
     public static Func<object, double> SlotCooldown { get; private set; } = _ => 0.0;
     public static Func<object, double> SlotRecharge { get; private set; } = _ => 0.0;
     public static Func<object, bool> SlotExhausted { get; private set; } = _ => false;
+    public static Func<object, Array?> SlotLayered { get; private set; } = _ => null;
 
     // EffectState getters
     public static Func<object, EffectSpec> EffectSpecOf { get; private set; } = null!;
@@ -156,6 +157,7 @@ internal static class StageAccess
             SlotCooldown = PropGetter<double>(SkillSlotType, "Cooldown");
             SlotRecharge = PropGetter<double>(SkillSlotType, "Recharge");
             SlotExhausted = PropGetter<bool>(SkillSlotType, "Exhausted");
+            SlotLayered = PropGetter<Array?>(SkillSlotType, "Layered");
 
             // EffectState
             EffectSpecOf = PropGetter<EffectSpec>(EffectStateType, "Spec");

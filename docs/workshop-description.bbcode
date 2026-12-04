@@ -1,42 +1,40 @@
-[h1]Smarter Auto Combat / 智能自动战斗 (v0.2.0)[/h1]
+[h1]Smarter Auto Combat / 智能自动战斗 (v0.3.0)[/h1]
 
 Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivation schools[/b]. It only affects the player: no stat buffs, no skill balance changes, enemy AI untouched, and manual combat works exactly as before.
 
 [hr][/hr]
 
-[h2]Battle Bench Results (game v0.15.5, identical seeds, vanilla -> v0.2.0)[/h2]
-Every fight runs twice on the same seed, once with vanilla auto and once with this mod. Opponents always use the unmodified enemy AI.
+[h2]Battle Bench Results (game v0.15.5, identical seeds, vanilla -> v0.3.0)[/h2]
+Every fight runs on the same seed with vanilla auto and with this mod. Opponents always use the unmodified enemy AI. 12 fresh seeds per matchup.
 [list]
-[*][b]1v1 mirror duels (13 schools, 312 fights):[/b] win rate 51.0% -> [b]75.3%[/b], remaining HP 13.3% -> 22.8%
-[*][b]1v1 cross-school duels (all 156 pairings, 312 fights):[/b] win rate 46.8% -> [b]61.2%[/b]
-[*][b]Underdog duels (one realm stage weaker):[/b] win rate 23.7% -> [b]40.4%[/b]
-[*][b]1v4 swarms:[/b] win rate 12.8% -> [b]21.8%[/b]
-[*][b]Chief beasts and bosses (975 fights):[/b] win rate 78.3% -> 79.5%, clear time 63.9s -> [b]59.8s[/b], remaining HP 40.7% -> 44.2%
+[*][b]1v1 mirror duels (13 schools):[/b] win rate 55.1% -> [b]69.9%[/b], remaining HP 14.5% -> 23.0%
+[*][b]1v1 cross-school duels (all 156 pairings, 1,872 fights):[/b] win rate 50.5% -> [b]59.2%[/b]
+[*][b]Underdog duels (one realm stage weaker):[/b] win rate 23.7% -> [b]44.2%[/b]
+[*][b]1v4 swarms:[/b] win rate 14.7% -> [b]25.0%[/b]
+[*][b]Chief beasts and bosses (780 fights):[/b] win rate 77.9% -> 79.1%, clear time 64.0s -> [b]60.7s[/b], remaining HP 41.3% -> 43.1%
 [/list]
-v0.1.0 for comparison: mirror 67.3%, cross 55.1%, underdog 30.8%, swarm 17.9%, bosses 78.1% / 61.9s.
 
 [hr][/hr]
 
-[h2]What's New in v0.2.0[/h2]
+[h2]What's New in v0.3.0[/h2]
 [list]
-[*][b]Better aim:[/b] leads moving targets by 0.25-0.4s instead of vanilla's 0.3-0.6s, which overshot strafing enemies.
-[*][b]Smarter positioning:[/b] repositions faster against human opponents and keeps vanilla pacing against beasts, whose lunges punish constant movement. This fixes the v0.1.0 regression against the ember tiger chief.
-[*][b]Cleanup:[/b] removed unused code paths that tested as neutral or harmful.
+[*][b]Beat fill:[/b] when a tiered skill's beat gate waits on a skill that is still cooling down, the AI now casts other skills that finish in time instead of standing idle.
+[*][b]Use Talismans toggle now works:[/b] turning it off stops the auto AI from using talismans.
+[*][b]Leaner and better tested:[/b] every feature was switched off on its own across ~23,000 paired fights per test. Custom skill scoring, AoE aiming, custom pill selection and several timing tweaks made no measurable difference (custom pill picking even used ~9% more pills), so they were removed. The mod is half the size with the same results, and uses fewer pills.
 [/list]
 
 [h2]What It Improves[/h2]
 [list]
-[*][b]Tactical Skill Scoring:[/b] picks skills by expected damage and DPS, multi-hit skills (projectiles, flurries, salvos, charges), AoE hit counts, elemental/combo priming, and fresh DoT/debuff uptime.
-[*][b]Multi-Enemy AoE Aiming:[/b] with 2+ foes, Ground, Splash, Line, and piercing Projectile skills aim at the densest predicted enemy cluster.
+[*][b]Better aim:[/b] leads moving targets by 0.25-0.4s instead of vanilla's 0.3-0.6s, which overshoots strafing enemies. This is the biggest single gain.
+[*][b]Faster start and positioning:[/b] no 0.5s freeze at battle start, quicker repositioning against human opponents, vanilla pacing against beasts (whose lunges punish constant movement).
 [*][b]School Mechanics:[/b]
   [list]
-  [*][b]Charge (Metal):[/b] favors full-tier charges and holds through minor hits.
+  [*][b]Charge (Metal):[/b] favors full-tier charges and holds through hits.
   [*][b]Beam (Light):[/b] longer beam channels (3.0-4.5s) with shorter rests.
-  [*][b]Beat (Sword):[/b] 100% on-beat discipline.
-  [*][b]Domains, Avatars & Talismans:[/b] opens Domains early in groups and boss fights, and doesn't waste 1-per-battle Avatars or Talismans on nearly-dead single targets.
+  [*][b]Beat (Sword):[/b] 100% on-beat discipline, plus beat fill.
   [/list]
-[*][b]Reactions & Survival:[/b] no 0.5s freeze at battle start, faster dodges, Dash-evade against hard CC or imminent hits, interrupts enemy windups with Control skills, emergency heals (<=60% HP) and guards (<=55% HP or recently struck).
-[*][b]Focus & Consumables:[/b] saves Focus below 35%, picks the best-fit HP pill instead of overhealing, uses Focus pills below 25% Focus, and disables accidental auto-flee by default.
+[*][b]Dash-evade:[/b] dashes instead of side-stepping against hard crowd control or hits about to land.
+[*][b]No accidental fleeing:[/b] auto-flee is off by default.
 [/list]
 
 [hr][/hr]
@@ -56,27 +54,28 @@ v0.1.0 for comparison: mirror 67.3%, cross 55.1%, underdog 30.8%, swarm 17.9%, b
 [h1]简体中文简介[/h1]
 在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 13 流派，目标版本 [b]0.15.5[/b]）。
 
-[h2]实测收益（同种子 Battle Bench 对比，原版 -> v0.2.0）[/h2]
+[h2]实测收益（同种子 Battle Bench 对比，原版 -> v0.3.0，每组 12 个新种子）[/h2]
 [list]
-[*][b]1v1 同流派镜像：[/b]胜率 51.0% -> [b]75.3%[/b]，剩余气血 13.3% -> 22.8%
-[*][b]1v1 跨流派对决（全部 156 种组合）：[/b]胜率 46.8% -> [b]61.2%[/b]
-[*][b]越级挑战（低一个小境界）：[/b]胜率 23.7% -> [b]40.4%[/b]
-[*][b]1v4 围攻：[/b]胜率 12.8% -> [b]21.8%[/b]
-[*][b]头目妖兽与 Boss（975 场）：[/b]胜率 78.3% -> 79.5%，清场 63.9 秒 -> [b]59.8 秒[/b]，剩余气血 40.7% -> 44.2%
+[*][b]1v1 同流派镜像：[/b]胜率 55.1% -> [b]69.9%[/b]，剩余气血 14.5% -> 23.0%
+[*][b]1v1 跨流派对决（全部 156 种组合，1872 场）：[/b]胜率 50.5% -> [b]59.2%[/b]
+[*][b]越级挑战（低一个小境界）：[/b]胜率 23.7% -> [b]44.2%[/b]
+[*][b]1v4 围攻：[/b]胜率 14.7% -> [b]25.0%[/b]
+[*][b]头目妖兽与 Boss（780 场）：[/b]胜率 77.9% -> 79.1%，清场 64.0 秒 -> [b]60.7 秒[/b]，剩余气血 41.3% -> 43.1%
 [/list]
 
-[h2]v0.2.0 更新[/h2]
+[h2]v0.3.0 更新[/h2]
 [list]
-[*][b]瞄准更准：[/b]对移动目标的提前量从原版 0.3-0.6 秒缩短为 0.25-0.4 秒，不再打空横移的敌人。
-[*][b]走位更聪明：[/b]对人形对手更快调整站位，对妖兽保持原版节奏，避免撞上扑咬；修复了 v0.1.0 打焰虎头目时的退步。
-[*][b]精简：[/b]移除经测试无益或有害的代码路径。
+[*][b]节拍补位：[/b]节拍技能等待冷却时，不再原地空等，改为穿插能及时收招的其他技能。
+[*][b]「符箓」开关生效：[/b]关闭后自动战斗不再使用符箓。
+[*][b]精简且经过验证：[/b]每项功能都在约 2.3 万场同种子对战中单独关闭测试。自定义选招、群攻瞄准、自定义选丹和若干时机调整没有可测的收益（自定义选丹还多吃约 9% 丹药），因此移除。代码减半，效果不变，丹药消耗更少。
 [/list]
 
 [h2]功能一览[/h2]
 [list]
-[*][b]智能选招与群攻瞄准：[/b]综合期望伤害、DPS、多段技能、群攻命中数、反应铺垫与新鲜减益评分，并在 2 敌及以上时自动瞄准最密集敌群。
-[*][b]流派机制与技能时机：[/b]强化蓄力（金系满蓄不轻断）、射线（光系长通道）、节拍（剑系 100% 踩拍），群战/Boss 尽早开领域，残血单怪不浪费化身与符箓。
-[*][b]反应、生存与消耗品：[/b]移除开战 0.5 秒发呆，加快闪避与冲刺躲控/躲高危攻击，优先打断敌方蓄力/读条，按缺口吃最合适档位的丹药，默认关闭自动逃跑。
+[*][b]瞄准更准：[/b]对移动目标的提前量从原版 0.3-0.6 秒缩短为 0.25-0.4 秒，这是最大的单项提升。
+[*][b]开局与走位：[/b]移除开战 0.5 秒发呆，对人形对手更快调整站位，对妖兽保持原版节奏。
+[*][b]流派机制：[/b]蓄力（金系满蓄不轻断）、射线（光系长通道短间歇）、节拍（剑系 100% 踩拍并补位）。
+[*][b]冲刺闪避：[/b]面对硬控或即将命中的攻击时改用冲刺躲避。默认关闭自动逃跑。
 [*][b]快捷键：[/b]战斗内随时开关原生「自动」，按 [b]Ctrl + F8[/b] 打开本模组设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑）。关闭总开关即恢复原版 AI。
 [/list]
 

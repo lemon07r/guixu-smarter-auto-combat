@@ -3,8 +3,8 @@
   "name": "智能自动战斗",
   "nameEn": "Smarter Auto Combat",
   "author": "lemon07r",
-  "version": "0.2.0",
-  "description": "增强玩家端原生自动战斗 AI（Ctrl+F8 打开设置面板）。仅作用于玩家，不增强敌方 AI、不改动技能数值、保留手动操作。\n\nEnhances the native auto-combat AI for the player only, across all 13 schools: smarter skill scoring, tighter target lead, opponent-aware positioning, AoE cluster aiming, charge/beam/beat tuning, and better pill/talisman/heal/guard/interrupt/dodge timing. Press Ctrl+F8 to configure.\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
+  "version": "0.3.0",
+  "description": "增强玩家端原生自动战斗 AI（Ctrl+F8 打开设置面板）。仅作用于玩家，不增强敌方 AI、不改动技能数值、保留手动操作。\n\nEnhances the native auto-combat AI for the player only, across all 13 schools: tighter target lead, faster opening and opponent-aware positioning, charge/beam/beat tuning with beat fill, and dash-evade. Press Ctrl+F8 to configure.\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
   "gameVersion": "0.15.5",
   "dependencies": [],
   "workshopId": "3850344539"
