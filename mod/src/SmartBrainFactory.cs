@@ -4,7 +4,9 @@ namespace SmarterAutoCombat;
 
 internal static class SmartBrainFactory
 {
-    public static BrainSpec TuneForPlayer(BrainSpec baseBrain)
+    // beastsOnly: every foe has a non-human body. Frequent repositioning against beasts walks into
+    // their melee lunges, so keep vanilla goal repick timing there and only quicken it against humans.
+    public static BrainSpec TuneForPlayer(BrainSpec baseBrain, bool beastsOnly = false)
     {
         if (baseBrain.Style == BrainStyle.Script)
         {
@@ -15,8 +17,8 @@ internal static class SmartBrainFactory
         {
             OpenMin = 0.0,
             OpenMax = 0.0,
-            RepickMin = 0.45,
-            RepickMax = 0.65,
+            RepickMin = beastsOnly ? baseBrain.RepickMin : 0.35,
+            RepickMax = beastsOnly ? baseBrain.RepickMax : 0.5,
             NearMin = 0.55,
             NearMax = 0.78,
             CrossPct = 20.0,
@@ -28,6 +30,9 @@ internal static class SmartBrainFactory
             DashWithMin = 1.0,
             DashWithMax = 1.8,
             SpareCasts = 2,
+            // Shorter target lead: vanilla's 0.3-0.6s over-leads strafing targets and misses more.
+            LeadMin = 0.25,
+            LeadMax = 0.4,
             Charge = (baseBrain.Charge ?? new ChargePlay()) with
             {
                 Calm = new TierOdds(0.0, 15.0, 85.0),

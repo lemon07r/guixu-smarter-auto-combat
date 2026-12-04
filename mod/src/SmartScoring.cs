@@ -524,39 +524,6 @@ internal static class SmartScoring
             Math.Clamp(pred.Z, 0.0, setup.Arena.Depth));
     }
 
-    public static object? PickBestStandSlot(object self, CombatSetup setup)
-    {
-        var skills = StageAccess.SkillsArray(self);
-        object? bestSlot = null;
-        int bestPriority = 0; // StandPriority: 0=Unavail, 1=Ready, 2=Free, 3=WithinReserve
-        double bestRange = 0.0;
-
-        for (int i = 0; i < skills.Length; i++)
-        {
-            var slot = skills.GetValue(i)!;
-            var spec = StageAccess.SlotSpec(slot);
-            if (spec.Damage <= 0.0) continue;
-            if (spec.Shape is not (SkillShape.Projectile or SkillShape.Ground or SkillShape.Line)) continue;
-
-            double? dist = StageAccess.StandingDistance(self, spec, setup);
-            if (!dist.HasValue || dist.Value < 260.0) continue;
-
-            if (!StageAccess.Castable(self, slot)) continue;
-
-            int focusCost = StageAccess.FocusCost(self, spec);
-            int priority = StageAccess.Affords(self, spec, 0.0) ? 3 : (focusCost == 0 ? 2 : 1);
-
-            if (bestSlot == null || priority > bestPriority || (priority == bestPriority && dist.Value < bestRange))
-            {
-                bestSlot = slot;
-                bestPriority = priority;
-                bestRange = dist.Value;
-            }
-        }
-
-        return bestSlot;
-    }
-
     public static int? PickBestPill(object self, CombatSetup setup)
     {
         if (!ModConfig.Current.UsePills)

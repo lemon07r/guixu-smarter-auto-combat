@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.Loader;
 using Guixu.Stage.Combat;
 using HarmonyLib;
@@ -18,7 +18,36 @@ namespace SmarterAutoBench;
 
 internal static class Program
 {
-    private sealed record FightStats(bool Won, double Seconds, double HpPct, double FocusPct, int Kills);
+    private readonly record struct Tier(string Realm, int Stage);
+    private static readonly Tier GoldenCore = new("金丹", 5);
+    private static readonly Tier LegacyGroupFoe = new("筑基", 8);
+    private static readonly string[] GoldenCorePills = { "item.origin_restoring_pill", "item.spirit_returning_pill" };
+    private static readonly string[] FoundationPills = { "item.bone_knitting_pill" };
+    // These IDs do not exist in the catalog; preserve the historical no-pill setup.
+    private static readonly string[] LegacyPills = { "item.healing_pill_t03", "item.spirit_restore_pill_t03" };
+    private static readonly string[] BossSpecies =
+    {
+        "beast.ember_tiger", "beast.pine_heart_owl", "beast.frost_bloom_serpent", "beast.dan_river_gharial"
+    };
+
+    private sealed record Suite(string Name, int FullSeeds, int QuickSeeds, Tier Player, Tier HumanFoe);
+    private static readonly Suite[] Suites =
+    {
+        new("mirror",   24, 8, GoldenCore,       GoldenCore),
+        new("cross",     2, 1, GoldenCore,       GoldenCore),
+        // One 金丹 stage of disadvantage; a wider gap largely shut out vanilla in calibration.
+        new("underdog", 12, 4, GoldenCore,       new("金丹", 6)),
+        new("swarm",     6, 2, GoldenCore,       new("筑基", 8)),
+        new("group3",    6, 2, GoldenCore,       LegacyGroupFoe),
+        new("boss",      3, 1, new("金丹", 2),  new("金丹", 1))
+    };
+
+    private const int DefaultSeedBase = 10001;
+    private sealed record Options(HashSet<string> Selected, int? Seeds, int SeedBase,
+        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool Help);
+    private sealed record Matchup(string Foe, BattleBenchSlot[] Slots);
+    private readonly record struct FightStats(bool Won, double Seconds, double HpPct, double FocusPct,
+        double EnemyHpPct, int Kills, int PillsTaken);
 
     private static int Main(string[] args)
     {
@@ -30,6 +59,23 @@ internal static class Program
         if (args.Contains("--verify-loader"))
         {
             return VerifyModLoader(modDir, gameDir);
+        }
+
+        Options options;
+        try
+        {
+            options = ParseOptions(args);
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            PrintUsage();
+            return 2;
+        }
+        if (options.Help)
+        {
+            PrintUsage();
+            return 0;
         }
 
         Console.WriteLine($"Loading content from {pckPath}...");
@@ -47,7 +93,7 @@ internal static class Program
         SmartCombatPatches.Apply(new Harmony("smarter.auto_combat.bench"));
 
         var kits = BattleBench.Kits(catalog);
-        // Pick 1 representative kit per school (prefer vol 2 if available, else vol 1)
+        // Use the highest available volume per school, as in the legacy bench.
         var schoolKits = kits
             .GroupBy(k => k.Book.Class, StringComparer.Ordinal)
             .Select(g => g.OrderByDescending(k => k.Book.Volume).First())
@@ -56,40 +102,273 @@ internal static class Program
 
         Console.WriteLine($"Selected {schoolKits.Count} school kits: {string.Join(", ", schoolKits.Select(k => k.Book.Class))}");
 
+        using var csv = options.CsvPath is null ? null : new StreamWriter(options.CsvPath);
+        csv?.WriteLine("suite,school,foe,seed,ai,won,seconds,player_hp_pct,player_mp_pct,enemy_hp_pct_remaining,kills,pills_taken");
+        if (options.Legacy)
+        {
+            RunLegacy(catalog, schoolKits, csv);
+        }
+        else
+        {
+            var summaries = new List<(string Name, Comparison Total)>();
+            foreach (var suite in Suites.Where(s => options.Selected.Count == 0 || options.Selected.Contains(s.Name)))
+            {
+                summaries.Add((suite.Name, RunSuite(catalog, schoolKits, suite, options, csv)));
+            }
+
+            Console.WriteLine("\n=== SUMMARY (fights per AI | vanilla | smart | paired wins) ===");
+            foreach (var (name, total) in summaries)
+                Console.WriteLine($"  {name,-8} | {total.Smart.Count,3} | {total.Format()}");
+        }
+        return 0;
+    }
+
+    private static Options ParseOptions(string[] args)
+    {
+        var selected = new HashSet<string>(StringComparer.Ordinal);
+        int? seeds = null;
+        int? seedBase = null;
+        string? csvPath = null;
+        bool quick = false, smartOnly = false, legacy = false, help = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string flag = args[i];
+            string Value()
+            {
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    throw new ArgumentException($"{flag} requires a value.");
+                return args[++i];
+            }
+
+            switch (flag)
+            {
+                case "--suite":
+                    foreach (string name in Value().Split(',', StringSplitOptions.TrimEntries))
+                    {
+                        if (!Suites.Any(s => s.Name == name))
+                            throw new ArgumentException($"Unknown suite: '{name}'.");
+                        selected.Add(name);
+                    }
+                    break;
+                case "--seeds":
+                    if (!int.TryParse(Value(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) || count < 1)
+                        throw new ArgumentException("--seeds must be a positive integer.");
+                    seeds = count;
+                    break;
+                case "--seed-base":
+                    if (!int.TryParse(Value(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int first))
+                        throw new ArgumentException("--seed-base must be an integer.");
+                    seedBase = first;
+                    break;
+                case "--csv": csvPath = Value(); break;
+                case "--quick": quick = true; break;
+                case "--smart-only": smartOnly = true; break;
+                case "--legacy": legacy = true; break;
+                case "--help": case "-h": help = true; break;
+                default: throw new ArgumentException($"Unknown flag: '{flag}'.");
+            }
+        }
+
+        if (legacy && (selected.Count > 0 || seeds.HasValue || seedBase.HasValue || quick || smartOnly))
+            throw new ArgumentException("--legacy preserves historical suites, seeds and A/B runs; only --csv can customize its output.");
+
+        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, help);
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("Usage: SmarterAutoBench [--suite <name[,name]>] [--quick] [--seeds <N>] " +
+            "[--seed-base <int>] [--smart-only] [--csv <path>]");
+        Console.WriteLine($"       SmarterAutoBench --legacy [--csv <path>] | --verify-loader | --help\n" +
+            $"Suites (default: all at full counts): {string.Join(", ", Suites.Select(s => s.Name))}\n" +
+            $"Seeds are consecutive from --seed-base (default: {DefaultSeedBase}); --seeds overrides full/quick counts.");
+    }
+
+    private static Comparison RunSuite(IContentCatalog catalog, List<BattleBenchKit> kits,
+        Suite suite, Options options, TextWriter? csv)
+    {
+        int seedCount = options.Seeds ?? (options.Quick ? suite.QuickSeeds : suite.FullSeeds);
+        Console.WriteLine($"\n=== {suite.Name} ({seedCount} seeds per matchup, starting at {options.SeedBase}) ===");
+        var total = new Comparison();
+        for (int i = 0; i < kits.Count; i++)
+        {
+            string school = kits[i].Book.Class;
+            var perSchool = new Comparison();
+            foreach (var matchup in Matchups(suite, kits, i))
+            {
+                for (int offset = 0; offset < seedCount; offset++)
+                {
+                    long seed = (long)options.SeedBase + offset;
+                    FightStats? vanilla = options.SmartOnly ? null :
+                        RunAndWrite(catalog, suite.Name, school, matchup, seed, smart: false, csv);
+                    var smart = RunAndWrite(catalog, suite.Name, school, matchup, seed, smart: true, csv);
+                    perSchool.Add(vanilla, smart);
+                    total.Add(vanilla, smart);
+                }
+            }
+            Console.WriteLine($"  [{school,-8}] {perSchool.Format()}");
+        }
+        string count = options.SmartOnly ? $"{total.Smart.Count} smart fights" : $"{total.Smart.Count} fights each";
+        Console.WriteLine($"  >> TOTAL ({count}) | {total.Format()}");
+        return total;
+    }
+
+    private static IEnumerable<Matchup> Matchups(Suite suite, List<BattleBenchKit> kits, int playerIndex)
+    {
+        var kit = kits[playerIndex];
+        var player = Human(kit, suite.Player, GoldenCorePills);
+        switch (suite.Name)
+        {
+            case "mirror":
+            case "underdog":
+                yield return MakeMatchup(kit.Book.Class, player,
+                    Human(kit, suite.HumanFoe, GoldenCorePills) with { Name = "MirrorFoe" });
+                break;
+            case "cross":
+                foreach (var foe in kits.Where(k => k.Book.Class != kit.Book.Class))
+                    yield return MakeMatchup(foe.Book.Class, player, Human(foe, suite.HumanFoe, GoldenCorePills));
+                break;
+            case "swarm":
+                // Next four distinct schools in ordinal order, wrapping at the end.
+                var swarm = Enumerable.Range(1, 4).Select(n => kits[(playerIndex + n) % kits.Count]).ToArray();
+                yield return MakeMatchup(string.Join("+", swarm.Select(k => k.Book.Class)), player,
+                    swarm.Select(k => Human(k, suite.HumanFoe, FoundationPills)).ToArray());
+                break;
+            case "group3":
+                yield return GroupMatchup(player, suite.HumanFoe);
+                break;
+            case "boss":
+                foreach (string species in BossSpecies)
+                    yield return MakeMatchup(species, player, BeastChief(species));
+                var chief = kits[(playerIndex + 1) % kits.Count];
+                yield return MakeMatchup($"chief.{chief.Book.Class}", player,
+                    Human(chief, suite.HumanFoe) with { Chief = true });
+                break;
+            default:
+                throw new InvalidOperationException($"No matchups defined for suite '{suite.Name}'.");
+        }
+    }
+
+    private static BattleBenchSlot Human(BattleBenchKit kit, Tier tier, string[]? carry = null) =>
+        new()
+        {
+            Kind = "human", Realm = tier.Realm, Stage = tier.Stage,
+            Moves = kit.Moves, Movement = kit.Movement, Guard = kit.Guard, Trait = kit.Trait, Carry = carry
+        };
+
+    private static BattleBenchSlot BeastChief(string species) =>
+        new() { Kind = "beast", Species = species, Chief = true };
+
+    private static Matchup GroupMatchup(BattleBenchSlot player, Tier foeTier)
+    {
+        var foe = new BattleBenchSlot
+        {
+            Kind = "human", Realm = foeTier.Realm, Stage = foeTier.Stage,
+            Moves = new[] { "method.spell.sample_fire1_basic", "method.spell.sample_fire1_skill" }
+        };
+        return MakeMatchup("sample_fire1x3", player, foe, foe, foe);
+    }
+
+    private static Matchup MakeMatchup(string label, BattleBenchSlot player, params BattleBenchSlot[] foes)
+    {
+        var slots = new BattleBenchSlot[8];
+        for (int i = 0; i < slots.Length; i++) slots[i] = new BattleBenchSlot { Kind = "empty" };
+        slots[0] = player;
+        Array.Copy(foes, 0, slots, 4, foes.Length);
+        return new Matchup(label, slots);
+    }
+
+    private sealed class Tally
+    {
+        public int Count { get; private set; }
+        private int _wins;
+        private double _winSeconds, _hpPct, _focusPct, _enemyHpPct;
+        private long _pills;
+
+        public void Add(FightStats fight)
+        {
+            Count++;
+            if (fight.Won)
+            {
+                _wins++;
+                _winSeconds += fight.Seconds;
+            }
+            _hpPct += fight.HpPct;
+            _focusPct += fight.FocusPct;
+            _enemyHpPct += fight.EnemyHpPct;
+            _pills += fight.PillsTaken;
+        }
+
+        public string Format()
+        {
+            if (Count == 0) return "skipped";
+            string winTime = _wins == 0 ? "n/a" : FormattableString.Invariant($"{_winSeconds / _wins:F1}s");
+            return FormattableString.Invariant($"Win={100.0 * _wins / Count:F1}% WinTime={winTime} HP={_hpPct / Count:F1}% EnemyLeft={_enemyHpPct / Count:F1}% MP={_focusPct / Count:F1}% Pills={(double)_pills / Count:F2}");
+        }
+    }
+
+    private sealed class Comparison
+    {
+        private readonly Tally _vanilla = new();
+        public Tally Smart { get; } = new();
+        private int _smartOnlyWins, _vanillaOnlyWins;
+
+        public void Add(FightStats? vanilla, FightStats smart)
+        {
+            Smart.Add(smart);
+            if (vanilla is not { } baseline) return;
+            _vanilla.Add(baseline);
+            if (smart.Won && !baseline.Won) _smartOnlyWins++;
+            if (baseline.Won && !smart.Won) _vanillaOnlyWins++;
+        }
+
+        public string Format()
+        {
+            string paired = _vanilla.Count == 0 ? "n/a" : $"smart-only={_smartOnlyWins}, vanilla-only={_vanillaOnlyWins}";
+            return $"Vanilla: {_vanilla.Format()} | Smart: {Smart.Format()} | Paired wins: {paired}";
+        }
+    }
+
+    private static void RunLegacy(IContentCatalog catalog, List<BattleBenchKit> schoolKits, TextWriter? csv)
+    {
         // Suite 1: 1v1 Mirror Duels (All 13 schools x 5 seeds)
         Console.WriteLine("\n=== SUITE 1: 1v1 Mirror Duels (All 13 Schools x 5 seeds, Golden Core) ===");
-        RunSuite(catalog, schoolKits, seeds: new[] { 101L, 202L, 303L, 404L, 505L }, mode: "1v1");
+        RunLegacySuite(catalog, schoolKits, new[] { 101L, 202L, 303L, 404L, 505L }, "mirror", csv);
 
         // Suite 2: 1v3 Group Encounters (6 diverse schools x 3 seeds)
         var groupClasses = new HashSet<string>(StringComparer.Ordinal)
             { "sword", "fist", "fire", "ice", "dark", "five" };
         var groupKits = schoolKits.Where(k => groupClasses.Contains(k.Book.Class)).ToList();
         Console.WriteLine("\n=== SUITE 2: 1v3 Group Encounters (6 Schools x 3 seeds, Golden Core vs 3 Foundation foes) ===");
-        RunSuite(catalog, groupKits, seeds: new[] { 404L, 505L, 808L }, mode: "1v3");
+        RunLegacySuite(catalog, groupKits, new[] { 404L, 505L, 808L }, "group3", csv);
 
         // Suite 3: 1v1 Boss Beast Encounters (6 diverse schools x 3 seeds)
         Console.WriteLine("\n=== SUITE 3: 1v1 Boss Beast Encounters (6 Schools x 3 seeds, Golden Core vs Chief Beast) ===");
-        RunSuite(catalog, groupKits, seeds: new[] { 606L, 707L, 909L }, mode: "boss");
-
-        return 0;
+        RunLegacySuite(catalog, groupKits, new[] { 606L, 707L, 909L }, "boss", csv);
     }
 
-    private static void RunSuite(IContentCatalog catalog, List<BattleBenchKit> kits, long[] seeds, string mode)
+    private static void RunLegacySuite(IContentCatalog catalog, List<BattleBenchKit> kits,
+        long[] seeds, string suite, TextWriter? csv)
     {
         var vanillaAll = new List<FightStats>();
         var smartAll = new List<FightStats>();
 
         foreach (var kit in kits)
         {
+            var player = Human(kit, GoldenCore, LegacyPills);
+            var matchup = suite switch
+            {
+                "mirror" => MakeMatchup(kit.Book.Class, player, player with { Name = "MirrorFoe" }),
+                "group3" => GroupMatchup(player, LegacyGroupFoe),
+                "boss" => MakeMatchup("beast.ember_tiger", player, BeastChief("beast.ember_tiger")),
+                _ => throw new InvalidOperationException($"Unknown legacy suite '{suite}'.")
+            };
             var vList = new List<FightStats>();
             var sList = new List<FightStats>();
             foreach (long seed in seeds)
             {
-                ModConfig.Current.Enabled = false;
-                vList.Add(RunFight(catalog, kit, seed, mode));
-
-                ModConfig.Current.Enabled = true;
-                sList.Add(RunFight(catalog, kit, seed, mode));
+                vList.Add(RunAndWrite(catalog, suite, kit.Book.Class, matchup, seed, smart: false, csv));
+                sList.Add(RunAndWrite(catalog, suite, kit.Book.Class, matchup, seed, smart: true, csv));
             }
             vanillaAll.AddRange(vList);
             smartAll.AddRange(sList);
@@ -108,62 +387,40 @@ internal static class Program
 
     private static double WinPct(List<FightStats> list) => 100.0 * list.Count(x => x.Won) / Math.Max(1, list.Count);
 
-    private static FightStats RunFight(IContentCatalog catalog, BattleBenchKit kit, long seed, string mode)
+    private static FightStats RunAndWrite(IContentCatalog catalog, string suite, string school,
+        Matchup matchup, long seed, bool smart, TextWriter? csv)
     {
-        var slots = new BattleBenchSlot[8];
-        for (int i = 0; i < 8; i++) slots[i] = new BattleBenchSlot { Kind = "empty" };
-
-        slots[0] = new BattleBenchSlot
+        var stats = RunFight(catalog, matchup.Slots, seed, smart);
+        if (csv is not null)
         {
-            Kind = "human",
-            Realm = "金丹",
-            Stage = 5,
-            Moves = kit.Moves,
-            Movement = kit.Movement,
-            Guard = kit.Guard,
-            Trait = kit.Trait,
-            Carry = new[] { "item.healing_pill_t03", "item.spirit_restore_pill_t03" }
-        };
-
-        if (mode == "1v1")
-        {
-            slots[4] = slots[0] with { Name = "MirrorFoe" };
+            string ai = smart ? "smart" : "vanilla";
+            string won = stats.Won ? "true" : "false";
+            csv.WriteLine(FormattableString.Invariant($"{CsvCell(suite)},{CsvCell(school)},{CsvCell(matchup.Foe)},{seed},{ai},{won},{stats.Seconds:R},{stats.HpPct:R},{stats.FocusPct:R},{stats.EnemyHpPct:R},{stats.Kills},{stats.PillsTaken}"));
         }
-        else if (mode == "1v3")
-        {
-            var foeMoves = new[] { "method.spell.sample_fire1_basic", "method.spell.sample_fire1_skill" };
-            for (int f = 4; f <= 6; f++)
-            {
-                slots[f] = new BattleBenchSlot
-                {
-                    Kind = "human",
-                    Realm = "筑基",
-                    Stage = 8,
-                    Moves = foeMoves
-                };
-            }
-        }
-        else if (mode == "boss")
-        {
-            slots[4] = new BattleBenchSlot
-            {
-                Kind = "beast",
-                Species = "beast.ember_tiger",
-                Chief = true
-            };
-        }
+        return stats;
+    }
 
+    private static string CsvCell(string value) => value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0
+        ? value : "\"" + value.Replace("\"", "\"\"") + "\"";
+
+    private static FightStats RunFight(IContentCatalog catalog, BattleBenchSlot[] slots, long seed, bool smart)
+    {
+        ModConfig.Current.Enabled = smart;
         var fight = BattleBench.Begin(slots, BattleBenchMode.Spar, catalog, seed);
         fight.Session.RunToEnd();
 
         var snap = fight.Session.Snapshot;
         var playerId = fight.Session.PlayerId!;
         var playerUnit = snap.Units.First(u => u.Id == playerId);
-        bool won = snap.Status == CombatStatus.Won && !playerUnit.Defeated && snap.Units.Where(u => u.Team != playerUnit.Team).All(u => u.Defeated || u.Fled);
+        var enemies = snap.Units.Where(u => u.Team != playerUnit.Team).ToArray();
+        bool won = snap.Status == CombatStatus.Won && !playerUnit.Defeated && enemies.All(u => u.Defeated || u.Fled);
         double hpPct = playerUnit.VitalityCap > 0 ? Math.Max(0.0, 100.0 * playerUnit.Vitality / playerUnit.VitalityCap) : 0.0;
         double focusPct = playerUnit.FocusCap > 0 ? Math.Max(0.0, 100.0 * playerUnit.Focus / playerUnit.FocusCap) : 0.0;
-        int kills = snap.Units.Count(u => u.Team != playerUnit.Team && (u.Defeated || u.Fled));
-        return new FightStats(won, snap.Seconds, hpPct, focusPct, kills);
+        double enemyCap = enemies.Sum(u => (double)u.VitalityCap);
+        double enemyHpPct = enemyCap > 0
+            ? Math.Clamp(100.0 * enemies.Sum(u => (double)u.Vitality + u.Shield) / enemyCap, 0.0, 100.0) : 0.0;
+        int kills = enemies.Count(u => u.Defeated);
+        return new FightStats(won, snap.Seconds, hpPct, focusPct, enemyHpPct, kills, playerUnit.PillsTaken);
     }
 
     private static int VerifyModLoader(string modDir, string gameDir)

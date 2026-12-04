@@ -86,6 +86,25 @@ public static class SmartCombatPatches
                 return;
             }
 
+            int playerTeam = 0;
+            foreach (var u in setup.Units)
+            {
+                if (u.IsPlayer)
+                {
+                    playerTeam = u.Team;
+                    break;
+                }
+            }
+            bool beastsOnly = true;
+            foreach (var u in setup.Units)
+            {
+                if (u.Team != playerTeam && u.Body == StageSpace.Human)
+                {
+                    beastsOnly = false;
+                    break;
+                }
+            }
+
             var tunedUnits = new UnitStart[setup.Units.Count];
             for (int i = 0; i < setup.Units.Count; i++)
             {
@@ -93,7 +112,7 @@ public static class SmartCombatPatches
                 if (u.IsPlayer)
                 {
                     var baseBrain = u.Brain ?? setup.Brain;
-                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain) };
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, beastsOnly) };
                 }
                 else
                 {
@@ -209,21 +228,6 @@ public static class SmartCombatPatches
         return false;
     }
 
-    private static bool StandSlotPrefix(object self, CombatSetup setup, ref object? __result)
-    {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
-        {
-            return true;
-        }
-        var picked = SmartScoring.PickBestStandSlot(self, setup);
-        if (picked != null)
-        {
-            __result = picked;
-            return false;
-        }
-        return true;
-    }
-
     private static void TimedPostfix(object self, SkillSpec spec, object target, CombatSetup setup, ref bool __result)
     {
         if (!__result || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
@@ -276,47 +280,6 @@ public static class SmartCombatPatches
                 }
             }
         }
-    }
-
-    private static bool SavingForPrefix(object self, object slot, object target, CombatSetup setup, bool hurry, ref bool __result)
-    {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
-        {
-            return true;
-        }
-
-        var spec = StageAccess.SlotSpec(slot);
-        int cost = StageAccess.FocusCost(self, spec);
-        int focus = StageAccess.Focus(self);
-        var skills = StageAccess.SkillsArray(self);
-
-        for (int i = 0; i < skills.Length; i++)
-        {
-            var other = skills.GetValue(i)!;
-            var otherSpec = StageAccess.SlotSpec(other);
-            int otherCost = StageAccess.FocusCost(self, otherSpec);
-            if (otherCost <= cost || focus < otherCost || focus - cost >= otherCost)
-            {
-                continue;
-            }
-            if (otherSpec.Focus is { Use: FocusUse.Beam }) continue;
-            if (StageAccess.SlotExhausted(other)) continue;
-            if (StageAccess.SlotCharges(other) <= 0 && StageAccess.SlotCooldown(other) > StageAccess.SlotRecharge(slot) + 1e-9) continue;
-            if (!StageAccess.AllowsTargetRealm(otherSpec, target)) continue;
-
-            bool valuable = otherSpec.Damage >= spec.Damage || otherSpec.Form is SkillForm.Domain or SkillForm.Avatar;
-            if (!valuable) continue;
-
-            bool reachable = otherSpec.Shape is SkillShape.Field or SkillShape.Self || StageAccess.Reaches(self, target, otherSpec, setup);
-            if (reachable)
-            {
-                __result = true;
-                return false;
-            }
-        }
-
-        __result = false;
-        return false;
     }
 
     private static void EvadePostfix(object self, CombatSetup setup, ref Spot? __result, ref bool dash)
