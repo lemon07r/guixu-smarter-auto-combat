@@ -1,6 +1,6 @@
-# Smarter Auto Combat (智能自动战斗) — Guixu: Mortal Realm (0.15.5)
+# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.15.5)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.15.5`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 13 schools without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.15.5`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 13 schools, and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
 
 ---
 
