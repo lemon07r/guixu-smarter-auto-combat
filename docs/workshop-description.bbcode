@@ -1,4 +1,4 @@
-[h1]Smarter Auto Combat / 智能自动战斗 (v0.3.0)[/h1]
+[h1]Smarter Auto Combat / 智能自动战斗 (v0.4.0)[/h1]
 
 Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivation schools[/b]. It only affects the player: no stat buffs, no skill balance changes, enemy AI untouched, and manual combat works exactly as before.
 
@@ -16,7 +16,12 @@ Every fight runs on the same seed with vanilla auto and with this mod. Opponents
 
 [hr][/hr]
 
-[h2]What's New in v0.3.0[/h2]
+[h2]What's New in v0.4.0[/h2]
+[list]
+[*][b]Auto-Tame Beasts (optional, off by default):[/b] the game normally blocks taming while Auto is on. Turn on [i]Auto-Tame Beasts[/i] in the Ctrl+F8 panel and auto combat will seal a tameable beast when the game holds it at 1 HP (best odds), but only when you haven't just been hit. Uses the game's own capture odds. In testing it tamed a beast in 14% of chief fights and about half of normal beast fights, with no extra deaths and faster clears.
+[/list]
+
+[h2]v0.3.0[/h2]
 [list]
 [*][b]Beat fill:[/b] when a tiered skill's beat gate waits on a skill that is still cooling down, the AI now casts other skills that finish in time instead of standing idle.
 [*][b]Use Talismans toggle now works:[/b] turning it off stops the auto AI from using talismans.
@@ -42,7 +47,7 @@ Every fight runs on the same seed with vanilla auto and with this mod. Opponents
 [h2]Fair Play & Controls[/h2]
 [list]
 [*][b]Player-Only:[/b] every change is gated to the player unit. Enemy AI is never strengthened.
-[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]Ctrl + F8[/b] for the settings panel ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i]). Turning [i]Enabled[/i] off restores the vanilla AI.
+[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]Ctrl + F8[/b] for the settings panel ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i]). Turning [i]Enabled[/i] off restores the vanilla AI.
 [*][b]Compatibility:[/b] built for [b]v0.15.5[/b]. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
 [/list]
 
@@ -63,6 +68,11 @@ Every fight runs on the same seed with vanilla auto and with this mod. Opponents
 [*][b]头目妖兽与 Boss（780 场）：[/b]胜率 77.9% -> 79.1%，清场 64.0 秒 -> [b]60.7 秒[/b]，剩余气血 41.3% -> 43.1%
 [/list]
 
+[h2]v0.4.0 更新[/h2]
+[list]
+[*][b]自动收服妖兽（可选，默认关闭）：[/b]原版开启自动战斗时无法收服。在 Ctrl+F8 面板打开「自动收服妖兽」后，当妖兽被保在 1 点气血（成功率最高）且你最近一秒未受击时，自动结印收服。成功率沿用游戏原有规则。实测：头目约 14%、普通妖兽约一半，阵亡率不增加，清场更快。
+[/list]
+
 [h2]v0.3.0 更新[/h2]
 [list]
 [*][b]节拍补位：[/b]节拍技能等待冷却时，不再原地空等，改为穿插能及时收招的其他技能。
@@ -76,7 +86,7 @@ Every fight runs on the same seed with vanilla auto and with this mod. Opponents
 [*][b]开局与走位：[/b]移除开战 0.5 秒发呆，对人形对手更快调整站位，对妖兽保持原版节奏。
 [*][b]流派机制：[/b]蓄力（金系满蓄不轻断）、射线（光系长通道短间歇）、节拍（剑系 100% 踩拍并补位）。
 [*][b]冲刺闪避：[/b]面对硬控或即将命中的攻击时改用冲刺躲避。默认关闭自动逃跑。
-[*][b]快捷键：[/b]战斗内随时开关原生「自动」，按 [b]Ctrl + F8[/b] 打开本模组设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑）。关闭总开关即恢复原版 AI。
+[*][b]快捷键：[/b]战斗内随时开关原生「自动」，按 [b]Ctrl + F8[/b] 打开本模组设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服）。关闭总开关即恢复原版 AI。
 [/list]
 
 开源地址（MIT 协议）：[url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]

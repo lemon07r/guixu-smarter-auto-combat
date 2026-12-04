@@ -32,6 +32,9 @@ public sealed class ModConfig
     [JsonPropertyName("allowAutoFlee")]
     public bool AllowAutoFlee { get; set; } = false;
 
+    [JsonPropertyName("autoTame")]
+    public bool AutoTame { get; set; } = false;
+
     public static void Load(string modRoot)
     {
         ConfigPath = Path.Combine(modRoot, "config.json");

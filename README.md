@@ -14,7 +14,8 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
   - **Beat (Sword)**: `100%` on-beat discipline (`OnBeatPct = 100`) with a `0.8s` hurry window.
   - **Beat Fill**: While a tiered skill's beat gate waits on a skill that is still cooling down, vanilla idles. The mod casts other skills that finish before it is ready.
 - **Dash-Evade**: Dashes instead of side-stepping against hard crowd control or hits landing within `0.35s`.
-- **Runtime Config (`Ctrl+F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, and `AllowAutoFlee` (off by default) in-game; persisted to `mod/config.json`. Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
+- **Auto-Tame Beasts (opt-in, off by default)**: The game blocks the 收服 seal while Auto is on. With `AutoTame` enabled, auto combat seals a tameable beast once the game's capture hold keeps it at 1 HP (the best odds), as long as the player hasn't been hit in the last second. If the seal fails, the beast is still at 1 HP and dies to the next hit. Capture odds and rules are the game's own.
+- **Runtime Config (`Ctrl+F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default) and `AutoTame` (off by default) in-game; persisted to `mod/config.json`. Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
 
 ### What v0.3.0 removed, and why
 
@@ -44,6 +45,16 @@ Results below use **12 seeds on seed base 50000** (`--seeds 12 --seed-base 50000
 | **boss** | 金丹2 vs 4 chief beasts + a 金丹1 human chief (780 fights) | Win 77.9%, 64.0s, HP 41.3% | Win 79.0%, **60.0s**, HP **44.4%** | Win **79.1%**, 60.7s, HP 43.1% |
 
 v0.3.0 also uses fewer pills than v0.2.0 (cross: 0.69 vs 0.76 per fight).
+
+**Auto-tame** (private bench with the game's taming rule injected; 金丹2, 13 schools x 4 beast species x 12 fresh seeds, 624 fights per row, AutoTame off -> on):
+
+| Fight | Deaths | Clear time | HP left | Beast tamed |
+|---|---|---|---|---|
+| One chief beast | 3.7% -> 3.7% | 70.9s -> 64.6s | 47.5% -> 49.6% | 14.1% |
+| Two beasts | 9.0% -> 5.9% | 42.1s -> 34.7s | 44.8% -> 47.3% | 51.0% |
+| Beast + 筑基8 human | 1.1% -> 1.0% | 32.5s -> 26.3s | 60.6% -> 62.7% | 38.5% |
+
+Without the "not hit in the last second" check, sealing next to a second beast froze the player in a seal/break loop and deaths rose from 4% to 18%.
 
 Run it yourself (about 30 seconds on a desktop CPU):
 

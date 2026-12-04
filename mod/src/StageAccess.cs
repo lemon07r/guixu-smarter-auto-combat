@@ -46,6 +46,7 @@ internal static class StageAccess
     public static Func<object, double> ShoveLeft { get; private set; } = _ => 0.0;
     public static Func<object, double> PillCooldown { get; private set; } = _ => 0.0;
     public static Func<object, int> Phase { get; private set; } = _ => 0;
+    public static Func<object, CombatCommand> Command { get; private set; } = _ => default;
     public static Func<object, object?> Charging { get; private set; } = _ => null;
     public static Func<object, int> ShineSlot { get; private set; } = _ => -1;
     public static Func<object, double> SinceStruck { get; private set; } = _ => double.PositiveInfinity;
@@ -137,6 +138,7 @@ internal static class StageAccess
             ShoveLeft = PropGetter<double>(UnitStateType, "ShoveLeft");
             PillCooldown = PropGetter<double>(UnitStateType, "PillCooldown");
             Phase = EnumPropAsIntGetter(UnitStateType, "Phase");
+            Command = PropGetter<CombatCommand>(UnitStateType, "Command");
             Charging = ObjPropGetter(UnitStateType, "Charging");
             ShineSlot = PropGetter<int>(UnitStateType, "ShineSlot");
             SinceStruck = PropGetter<double>(UnitStateType, "SinceStruck");

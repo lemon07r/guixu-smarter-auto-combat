@@ -42,6 +42,15 @@ public static class SmartCombatPatches
             prefix: nameof(WantsPillPrefix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsOut"),
             prefix: nameof(WantsOutPrefix));
+        try
+        {
+            SmartTaming.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            // Optional feature: a binding failure must not take down the rest of the mod.
+            Console.WriteLine("GUIXU_SMARTER_AUTO_TAME_DISABLED: " + ex.Message);
+        }
 
         _applied = true;
     }

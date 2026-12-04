@@ -122,6 +122,7 @@ internal static class SmarterAutoPanel
         AddToggle("Use Healing & Focus Pills / 自动服丹", cfg.UsePills, v => cfg.UsePills = v);
         AddToggle("Use Talismans / 自动用符", cfg.UseTalismans, v => cfg.UseTalismans = v);
         AddToggle("Allow Auto-Flee / 允许自动撤离", cfg.AllowAutoFlee, v => cfg.AllowAutoFlee = v);
+        AddToggle("Auto-Tame Beasts / 自动收服妖兽", cfg.AutoTame, v => cfg.AutoTame = v);
 
         _body.AddChild(new HSeparator());
         _body.AddChild(MakeLabel("Ctrl+F8: Toggle panel. Manual combat & HUD Auto button work as vanilla.",
