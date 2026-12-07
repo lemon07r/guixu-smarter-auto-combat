@@ -1,104 +1,33 @@
-[h1]Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） (v0.4.1)[/h1]
-
-Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivation schools[/b], and can optionally [b]tame beasts for you[/b]. It only affects the player: no stat buffs, no skill balance changes, enemy AI untouched, and manual combat works exactly as before.
-
-[hr][/hr]
-
-[h2]Battle Bench Results (game v0.15.5, identical seeds, vanilla -> v0.3.0)[/h2]
-Every fight runs on the same seed with vanilla auto and with this mod. Opponents always use the unmodified enemy AI. 12 fresh seeds per matchup.
+Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivation schools[/b], and can optionally [b]tame beasts for you[/b]. Player-only: no stat buffs, no skill balance changes, enemy AI untouched, manual combat unchanged.
+[h2]Battle Bench Results (v0.15.5, identical seeds, vanilla -> v0.3.0, 12 seeds/matchup)[/h2]
 [list]
 [*][b]1v1 mirror duels (13 schools):[/b] win rate 55.1% -> [b]69.9%[/b], remaining HP 14.5% -> 23.0%
-[*][b]1v1 cross-school duels (all 156 pairings, 1,872 fights):[/b] win rate 50.5% -> [b]59.2%[/b]
-[*][b]Underdog duels (one realm stage weaker):[/b] win rate 23.7% -> [b]44.2%[/b]
-[*][b]1v4 swarms:[/b] win rate 14.7% -> [b]25.0%[/b]
-[*][b]Chief beasts and bosses (780 fights):[/b] win rate 77.9% -> 79.1%, clear time 64.0s -> [b]60.7s[/b], remaining HP 41.3% -> 43.1%
+[*][b]1v1 cross-school (all 156 pairings, 1,872 fights):[/b] win rate 50.5% -> [b]59.2%[/b]
+[*][b]Underdog duels (1 realm stage weaker):[/b] win rate 23.7% -> [b]44.2%[/b] | [b]1v4 swarms:[/b] 14.7% -> [b]25.0%[/b]
+[*][b]Chief beasts & bosses (780 fights):[/b] win rate 77.9% -> 79.1%, clear time 64.0s -> [b]60.7s[/b], remaining HP 41.3% -> 43.1%
 [/list]
-
+[h2]Improvements & Recent Updates[/h2]
+[list]
+[*][b]Better aim:[/b] leads moving targets by 0.25-0.4s instead of vanilla's 0.3-0.6s (which overshoots strafing enemies)—the largest single gain.
+[*][b]Start, positioning & evade:[/b] removes the 0.5s battle-start freeze, repositions faster vs. humans (keeps vanilla pacing vs. lunging beasts), dashes against hard CC/imminent hits, and disables auto-flee by default.
+[*][b]School mechanics:[/b] [b]Charge (Metal)[/b] favors full-tier charges and holds through hits; [b]Beam (Light)[/b] holds longer channels (3.0-4.5s) with shorter rests; [b]Beat (Sword)[/b] keeps 100% on-beat discipline with beat fill.
+[*][b]Auto-Tame Beasts (v0.4.0, off by default):[/b] normally blocked while Auto is on; enable in the F8 panel to seal tameable beasts held at 1 HP (best odds) when not just hit, using vanilla odds (~14% in chief fights, ~50% in normal beast fights, no extra deaths, faster clears).
+[*][b]v0.4.1 & v0.3.0:[/b] verified for [b]v0.15.10[/b], default hotkey changed to [b]F8[/b] (customizable via [b]hotkey[/b] in [i]config.json[/i]); beat fill added, [i]Use Talismans[/i] toggle fixed, and non-contributing heuristics pruned after ~23,000-fight ablations (half the size, fewer pills used).
+[/list]
+[h2]Controls & Compatibility[/h2]
+[list]
+[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]F8[/b] for settings ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i]); customize [b]hotkey[/b] in [i]config.json[/i]. Turning [i]Enabled[/i] off restores vanilla AI.
+[*][b]Compatibility:[/b] verified for game [b]v0.15.10[/b]. Player-only; enemy AI is never strengthened. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
+[*][b]Open Source (MIT):[/b] [url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub — source code, benchmark tool & issues[/url]
+[/list]
 [hr][/hr]
-
-[h2]What's New in v0.4.1[/h2]
+[h2]简体中文简介[/h2]
+在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 13 流派，适配版本 [b]v0.15.10[/b]），并可选[b]自动收服妖兽[/b]。
 [list]
-[*][b]Non-conflicting Hotkey & Customization:[/b] default settings panel hotkey changed from Ctrl+F8 to [b]F8[/b] to avoid KDE/desktop shortcut conflicts (customizable anytime via [code]hotkey[/code] in [code]config.json[/code]).
-[*][b]Game Compatibility:[/b] updated and verified for game [b]v0.15.10[/b].
+[*][b]实测收益（同种子 Battle Bench，原版 -> v0.3.0，每组 12 种子）：[/b]1v1 镜像胜率 55.1% -> [b]69.9%[/b]（残血 14.5% -> 23.0%）；1v1 跨流派（156 组合/1872 场）50.5% -> [b]59.2%[/b]；越级挑战 23.7% -> [b]44.2%[/b]；1v4 围攻 14.7% -> [b]25.0%[/b]；头目与 Boss（780 场）77.9% -> 79.1%，清场 64.0s -> [b]60.7s[/b]（残血 41.3% -> 43.1%）。
+[*][b]战斗优化：[/b]缩短移动目标提前量（0.3-0.6s -> 0.25-0.4s，最大单项提升）；移除开战 0.5s 发呆并优化对人走位；强化流派机制（金系满蓄不轻断、光系长通道短间歇、剑系 100% 踩拍并补位）；硬控或即将命中时冲刺闪避；默认关闭自动逃跑。
+[*][b]自动收服妖兽（v0.4.0，默认关闭）：[/b]在 F8 面板开启后，妖兽被保在 1 血且近 1 秒未受击时按原版成功率自动结印收服（实测头目约 14%、普通妖兽约一半，不增阵亡且清场更快）。
+[*][b]近期更新（v0.4.1 / v0.3.0）：[/b]基于游戏 [b]v0.15.10[/b] 验证，默认快捷键改为 [b]F8[/b]（可在 [i]config.json[/i] 的 [b]hotkey[/b] 字段自定义）；新增节拍补位、修复「符箓」开关，并经约 2.3 万场消融测试精简无效逻辑（代码减半、丹药消耗更少）。
+[*][b]快捷键与兼容：[/b]战斗内随时开关原生「自动」，按 [b]F8[/b] 打开设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服；关闭总开关即恢复原版 AI）。Harmony 代码模组存档独立保存且该存档无法解锁 Steam 成就。
+[*][b]开源地址（MIT）：[/b][url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]
 [/list]
-
-[h2]What's New in v0.4.0[/h2]
-[list]
-[*][b]Auto-Tame Beasts (optional, off by default):[/b] the game normally blocks taming while Auto is on. Turn on [i]Auto-Tame Beasts[/i] in the F8 panel and auto combat will seal a tameable beast when the game holds it at 1 HP (best odds), but only when you haven't just been hit. Uses the game's own capture odds. In testing it tamed a beast in 14% of chief fights and about half of normal beast fights, with no extra deaths and faster clears.
-[/list]
-
-[h2]v0.3.0[/h2]
-[list]
-[*][b]Beat fill:[/b] when a tiered skill's beat gate waits on a skill that is still cooling down, the AI now casts other skills that finish in time instead of standing idle.
-[*][b]Use Talismans toggle now works:[/b] turning it off stops the auto AI from using talismans.
-[*][b]Leaner and better tested:[/b] every feature was switched off on its own across ~23,000 paired fights per test. Custom skill scoring, AoE aiming, custom pill selection and several timing tweaks made no measurable difference (custom pill picking even used ~9% more pills), so they were removed. The mod is half the size with the same results, and uses fewer pills.
-[/list]
-
-[h2]What It Improves[/h2]
-[list]
-[*][b]Better aim:[/b] leads moving targets by 0.25-0.4s instead of vanilla's 0.3-0.6s, which overshoots strafing enemies. This is the biggest single gain.
-[*][b]Faster start and positioning:[/b] no 0.5s freeze at battle start, quicker repositioning against human opponents, vanilla pacing against beasts (whose lunges punish constant movement).
-[*][b]School Mechanics:[/b]
-  [list]
-  [*][b]Charge (Metal):[/b] favors full-tier charges and holds through hits.
-  [*][b]Beam (Light):[/b] longer beam channels (3.0-4.5s) with shorter rests.
-  [*][b]Beat (Sword):[/b] 100% on-beat discipline, plus beat fill.
-  [/list]
-[*][b]Dash-evade:[/b] dashes instead of side-stepping against hard crowd control or hits about to land.
-[*][b]No accidental fleeing:[/b] auto-flee is off by default.
-[/list]
-
-[hr][/hr]
-
-[h2]Fair Play & Controls[/h2]
-[list]
-[*][b]Player-Only:[/b] every change is gated to the player unit. Enemy AI is never strengthened.
-[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]F8[/b] for the settings panel ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i]); customize via [code]hotkey[/code] in [code]config.json[/code]. Turning [i]Enabled[/i] off restores the vanilla AI.
-[*][b]Compatibility:[/b] built and verified for [b]v0.15.10[/b]. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
-[/list]
-
-[h2]Open Source (MIT)[/h2]
-[url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub: source code, benchmark tool, and issue tracker[/url]
-
-[hr][/hr]
-
-[h1]简体中文简介[/h1]
-在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 13 流派，目标版本 [b]0.15.10[/b]），并可选[b]自动收服妖兽[/b]。
-
-[h2]实测收益（同种子 Battle Bench 对比，原版 -> v0.3.0，每组 12 个新种子）[/h2]
-[list]
-[*][b]1v1 同流派镜像：[/b]胜率 55.1% -> [b]69.9%[/b]，剩余气血 14.5% -> 23.0%
-[*][b]1v1 跨流派对决（全部 156 种组合，1872 场）：[/b]胜率 50.5% -> [b]59.2%[/b]
-[*][b]越级挑战（低一个小境界）：[/b]胜率 23.7% -> [b]44.2%[/b]
-[*][b]1v4 围攻：[/b]胜率 14.7% -> [b]25.0%[/b]
-[*][b]头目妖兽与 Boss（780 场）：[/b]胜率 77.9% -> 79.1%，清场 64.0 秒 -> [b]60.7 秒[/b]，剩余气血 41.3% -> 43.1%
-[/list]
-
-[h2]v0.4.1 更新[/h2]
-[list]
-[*][b]默认快捷键调整与自定义：[/b]设置面板默认快捷键从 Ctrl+F8 改为 [b]F8[/b]（避免与桌面环境热键冲突），可在 [code]config.json[/code] 的 [code]hotkey[/code] 字段自由修改。
-[*][b]版本适配：[/b]已更新并基于游戏 [b]v0.15.10[/b] 验证通过。
-[/list]
-
-[h2]v0.4.0 更新[/h2]
-[list]
-[*][b]自动收服妖兽（可选，默认关闭）：[/b]原版开启自动战斗时无法收服。在 F8 面板打开「自动收服妖兽」后，当妖兽被保在 1 点气血（成功率最高）且你最近一秒未受击时，自动结印收服。成功率沿用游戏原有规则。实测：头目约 14%、普通妖兽约一半，阵亡率不增加，清场更快。
-[/list]
-
-[h2]v0.3.0 更新[/h2]
-[list]
-[*][b]节拍补位：[/b]节拍技能等待冷却时，不再原地空等，改为穿插能及时收招的其他技能。
-[*][b]「符箓」开关生效：[/b]关闭后自动战斗不再使用符箓。
-[*][b]精简且经过验证：[/b]每项功能都在约 2.3 万场同种子对战中单独关闭测试。自定义选招、群攻瞄准、自定义选丹和若干时机调整没有可测的收益（自定义选丹还多吃约 9% 丹药），因此移除。代码减半，效果不变，丹药消耗更少。
-[/list]
-
-[h2]功能一览[/h2]
-[list]
-[*][b]瞄准更准：[/b]对移动目标的提前量从原版 0.3-0.6 秒缩短为 0.25-0.4 秒，这是最大的单项提升。
-[*][b]开局与走位：[/b]移除开战 0.5 秒发呆，对人形对手更快调整站位，对妖兽保持原版节奏。
-[*][b]流派机制：[/b]蓄力（金系满蓄不轻断）、射线（光系长通道短间歇）、节拍（剑系 100% 踩拍并补位）。
-[*][b]冲刺闪避：[/b]面对硬控或即将命中的攻击时改用冲刺躲避。默认关闭自动逃跑。
-[*][b]快捷键：[/b]战斗内随时开关原生「自动」，按 [b]F8[/b] 打开本模组设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服），可在 [code]config.json[/code] 的 [code]hotkey[/code] 字段自定义。关闭总开关即恢复原版 AI。
-[/list]
-
-开源地址（MIT 协议）：[url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]
