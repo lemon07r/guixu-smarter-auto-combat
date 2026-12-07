@@ -35,6 +35,15 @@ public sealed class ModConfig
     [JsonPropertyName("autoTame")]
     public bool AutoTame { get; set; } = false;
 
+    // "off" | "trash" (only fights judged easy at the start) | "always".
+    [JsonPropertyName("economyMode")]
+    public string EconomyMode { get; set; } = Economy.Off;
+
+    // Economy is lifted for the rest of the fight once HP falls to this percent. 75 = the game's light-wound line,
+    // so economy never holds back while a wound is at stake; lower values also hold pills longer.
+    [JsonPropertyName("economyLiftHpPct")]
+    public int EconomyLiftHpPct { get; set; } = 75;
+
     [JsonPropertyName("hotkey")]
     public string Hotkey { get; set; } = "F8";
 
@@ -53,6 +62,8 @@ public sealed class ModConfig
                     {
                         parsed.Hotkey = "F8";
                     }
+                    parsed.EconomyMode = Economy.Normalize(parsed.EconomyMode);
+                    parsed.EconomyLiftHpPct = Math.Clamp(parsed.EconomyLiftHpPct, 0, 100);
                     Current = parsed;
                     return;
                 }

@@ -7,15 +7,26 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
 ## Features (Player-Only)
 
 - **Zero-Delay Opening & Sharper Movement**: Removes the 0.5s opening freeze (`OpenMin/Max = 0`), re-picks positions faster against human opponents (`0.35–0.5s`, vanilla `0.9–1.1s`), and keeps vanilla timing against beasts, whose melee lunges punish constant repositioning.
-- **Tighter Target Lead**: Leads moving targets by `0.25–0.4s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes. This is the single largest gain in the mod.
+- **Tighter Target Lead**: Leads moving targets by `0.2–0.3s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes. This is the single largest gain in the mod.
 - **School Mechanics Tuning**:
   - **Charge (Metal)**: Strongly favors full-tier charges (`85%` calm / `80%` close / `75%` hurt) and holds through hits (`LetGoWhenHurt = false`).
   - **Beam (Light)**: Longer beam holds (`3.0–4.5s`) with shorter rest (`0.15–0.30s`) and `1.8x` lit scaling.
   - **Beat (Sword)**: `100%` on-beat discipline (`OnBeatPct = 100`) with a `0.8s` hurry window.
   - **Beat Fill**: While a tiered skill's beat gate waits on a skill that is still cooling down, vanilla idles. The mod casts other skills that finish before it is ready.
-- **Dash-Evade**: Dashes instead of side-stepping against hard crowd control or hits landing within `0.35s`.
+- **Dash-Evade**: Dashes instead of side-stepping against hard crowd control or hits landing within `0.35s` (projectile arrival time is measured from the projectile's position and speed).
 - **Auto-Tame Beasts (opt-in, off by default)**: The game blocks the 收服 seal while Auto is on. With `AutoTame` enabled, auto combat seals a tameable beast once the game's capture hold keeps it at 1 HP (the best odds), as long as the player hasn't been hit in the last second. If the seal fails, the beast is still at 1 HP and dies to the next hit. Capture odds and rules are the game's own.
-- **Runtime Config (`F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default) and `AutoTame` (off by default) in-game; persisted to `mod/config.json` (customize `hotkey` there if desired, e.g. `"F8"`, `"Shift+F8"`, `"Ctrl+Shift+A"`). Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
+- **Economy Mode (opt-in, off by default)**: Saves consumables in easy fights. In fights judged easy at the start (`Easy Fights`), or in every fight (`Always`), auto combat skips talismans, pills and arts with a lasting cost (lifespan, blood, soul or cultivation). Once HP falls to the lift line (`Lift at HP` in the panel: 75 / 55 / 40 / 25%, default `75%`, the game's light-wound threshold), the rest of the fight uses your normal settings (pills and talismans resume unless switched off with their own toggles). A fight counts as easy when no foe is from a higher major realm and (total foe HP × total foe power) is at most 30% of yours, so a group counts as a group.
+- **Runtime Config (`F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default), `AutoTame` (off by default) and `Economy Mode` (off by default) in-game; persisted to `mod/config.json` (customize `hotkey` there if desired, e.g. `"F8"`, `"Shift+F8"`, `"Ctrl+Shift+A"`). Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
+
+### What v0.5.0 changed, and why
+
+v0.5.0 was tested on a new private bench: Foundation 5 and Golden Core 5 versions, our build plus 8 school kits, self-mirrors, school duels, outnumbered fights and chief beasts. Every candidate was screened, then confirmed on fresh seeds.
+
+- **Target lead `0.25–0.4s` → `0.2–0.3s`**: `+0.97 ± 0.23` score points over v0.4.1 on 25,344 paired fights, with no scenario group worse. Breaking down v0.4.1's gain showed the lead setting was almost all of it. The other brain settings (opening, re-pick, charge, beam, beat) each measured within noise.
+- **Dash-evade timing fix**: v0.4.1 read projectile arrival time from a field the game always leaves at `0`, so every dodged projectile looked imminent. It now uses the game's own projectile path check. Dodge dashes are rare (about 5 per 144 fights), so this changes almost nothing in practice. It's a correctness fix.
+- **Economy Mode** (new, opt-in): on easy fights with a strong build, talisman use fell from `2.04` to `0.49` per fight, with the same HP left (`98.3%` → `98.2%`) and 100% wins either way. Hard fights were unaffected. `Always` saves more (`2.85` → `1.16` talismans per easy fight) but ends easy fights with less HP (`86%` → `78.5%`).
+  - Tried and dropped: a "spare Focus" option that skipped Focus-costing attacks. It saved about 2% Focus but cost about 8% HP and made fights longer.
+  - Tried and dropped: a looser "easy fight" rule. Weak characters lost ~20% HP in fights it called easy.
 
 ### What v0.3.0 removed, and why
 
@@ -29,22 +40,22 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 
 ---
 
-## Headless Battle Bench A/B Results (benchmarked on game `0.15.5`, verified on `0.15.10`)
+## Headless Battle Bench A/B Results (v0.5.0 on game `0.15.10`; earlier columns on `0.15.5`)
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
 
 Results below use **12 seeds on seed base 50000** (`--seeds 12 --seed-base 50000`). Earlier versions were tuned against the default seeds (base 10001), which overstated their gains: v0.2.0 wins 75.3% of mirror duels on the default seeds but 65.4% on these fresh ones.
 
-| Suite | Setup | Vanilla | v0.2.0 | v0.3.0 |
-|---|---|---|---|---|
-| **mirror** | 金丹5 vs same kit, 13 schools | Win 55.1%, HP 14.5% | Win 65.4%, HP 23.0% | Win **69.9%**, HP **23.0%** |
-| **cross** | 金丹5, all 156 school pairings (1,872 fights) | Win 50.5%, HP 19.6% | Win **61.2%**, HP **28.0%** | Win 59.2%, HP 26.2% |
-| **underdog** | 金丹5 vs 金丹6, same kit | Win 23.7%, HP 6.3% | Win 41.0%, HP **13.9%** | Win **44.2%**, HP 12.4% |
-| **swarm** | 金丹5 vs four 筑基8 of mixed schools | Win 14.7%, HP 3.9% | Win 21.2%, HP 7.6% | Win **25.0%**, HP 7.5% |
-| **group3** | 金丹5 vs three 筑基8 | Win 100%, 15.1s | Win 99.4%, 14.5s | Win **100%**, **14.4s** |
-| **boss** | 金丹2 vs 4 chief beasts + a 金丹1 human chief (780 fights) | Win 77.9%, 64.0s, HP 41.3% | Win 79.0%, **60.0s**, HP **44.4%** | Win **79.1%**, 60.7s, HP 43.1% |
+| Suite | Setup | Vanilla | v0.2.0 | v0.3.0 | v0.5.0 |
+|---|---|---|---|---|---|
+| **mirror** | 金丹5 vs same kit, 13 schools | Win 55.1%, HP 14.5% | Win 65.4%, HP 23.0% | Win 69.9%, HP 23.0% | Win **72.4%**, HP **24.1%** |
+| **cross** | 金丹5, all 156 school pairings (1,872 fights) | Win 50.5%, HP 19.6% | Win 61.2%, HP **28.0%** | Win 59.2%, HP 26.2% | Win **61.4%**, HP 27.0% |
+| **underdog** | 金丹5 vs 金丹6, same kit | Win 23.7%, HP 6.3% | Win 41.0%, HP **13.9%** | Win **44.2%**, HP 12.4% | Win 41.0%, HP 13.6% |
+| **swarm** | 金丹5 vs four 筑基8 of mixed schools | Win 14.7%, HP 3.9% | Win 21.2%, HP 7.6% | Win **25.0%**, HP 7.5% | Win 23.1%, HP **8.4%** |
+| **group3** | 金丹5 vs three 筑基8 | Win 100%, 15.1s | Win 99.4%, 14.5s | Win **100%**, **14.4s** | Win **100%**, 15.0s |
+| **boss** | 金丹2 vs 4 chief beasts + a 金丹1 human chief (780 fights) | Win 77.9%, 64.0s, HP 41.3% | Win 79.0%, 60.0s, HP **44.4%** | Win **79.1%**, 60.7s, HP 43.1% | Win 79.0%, **59.5s**, HP 43.3% |
 
-v0.3.0 also uses fewer pills than v0.2.0 (cross: 0.69 vs 0.76 per fight).
+The vanilla column reproduces exactly on `0.15.10`. The small suites (156 fights each) carry about ±4 pp of noise, so the v0.3.0 → v0.5.0 differences in underdog and swarm aren't meaningful. v0.5.0's lead change was validated on 25,344 paired fights (see above). v0.3.0 and later use fewer pills than v0.2.0 (cross: 0.69 and 0.68 vs 0.76 per fight).
 
 **Auto-tame** (private bench with the game's taming rule injected; 金丹2, 13 schools x 4 beast species x 12 fresh seeds, 624 fights per row, AutoTame off -> on):
 
@@ -63,7 +74,7 @@ dotnet build bench -c Release
 GAME_DIR="$HOME/.local/share/Steam/steamapps/common/GuixuMortalRealm"
 "$GAME_DIR/dotnet/dotnet" --roll-forward Major bench/bin/Release/net8.0/SmarterAutoBench.dll
 # Options: --suite mirror,cross,underdog,swarm,group3,boss  --seeds N  --seed-base N
-#          --quick  --smart-only  --csv out.csv  --legacy  --verify-loader  --help
+#          --quick  --smart-only  --csv out.csv  --legacy  --verify-loader  --self-test  --help
 ```
 
 The game's bundled .NET runtime is used because Harmony 2.4.2 does not support .NET 11.
@@ -100,12 +111,13 @@ See [tools/workshop-uploader/README.md](tools/workshop-uploader/README.md) for S
 
 ## Future Iteration Opportunities
 
-Not in `v0.3.0`:
+Not in `v0.5.0`:
 1. **Per-School Custom Opener Rotations**: Hardcoded or learned optimal opening sequences for specific Dual-Root / Five-Phases builds.
 2. **Terrain & Wall Kiting**: Dynamic obstacle-aware kiting paths and choke-point positioning on rough terrain maps.
 3. **Companion / Spirit Beast Synergy**: Coordinating player debuffs/priming with allied beast/companion cooldowns.
 4. **Exact-Frame Guard/Parry Timing**: Timing `Sword Guard` or parry skills to the exact projectile arrival frame instead of reactive HP/struck heuristics.
 5. **In-Game AI Profile Presets**: Multiple selectable presets in the `F8` panel (e.g., *Burst*, *Kite/Sustain*, *Boss*).
+6. **Talisman Timing**: During Economy Mode testing, holding talismans until the player was hurt gave mixed results in hard fights: school kits won slightly more and one optimized build won less. Worth a dedicated test.
 
 ---
 

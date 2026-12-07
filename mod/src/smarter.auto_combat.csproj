@@ -16,6 +16,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SmarterAutoBench" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="Xgame"><HintPath>$(GameBin)Xgame.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Guixu.Stage.Core"><HintPath>$(GameBin)Guixu.Stage.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Xgame.Infrastructure"><HintPath>$(GameBin)Xgame.Infrastructure.dll</HintPath><Private>false</Private></Reference>

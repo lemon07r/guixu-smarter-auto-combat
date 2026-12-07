@@ -54,8 +54,8 @@ internal static class SmarterAutoPanel
             AnchorBottom = 0.5f,
             OffsetLeft = -440f,
             OffsetRight = 440f,
-            OffsetTop = -360f,
-            OffsetBottom = 360f
+            OffsetTop = -420f,
+            OffsetBottom = 420f
         };
         panel.AddThemeStyleboxOverride("panel", InkSkin.SharedPanel());
         layer.AddChild(panel);
@@ -67,9 +67,12 @@ internal static class SmarterAutoPanel
         padding.AddThemeConstantOverride("margin_bottom", 28);
         panel.AddChild(padding);
 
-        var body = new VBoxContainer();
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        padding.AddChild(scroll);
+
+        var body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 14);
-        padding.AddChild(body);
+        scroll.AddChild(body);
 
         _layer = layer;
         _panel = panel;
@@ -125,21 +128,47 @@ internal static class SmarterAutoPanel
         AddToggle("Auto-Tame Beasts / 自动收服妖兽", cfg.AutoTame, v => cfg.AutoTame = v);
 
         _body.AddChild(new HSeparator());
+        string mode = Economy.Normalize(cfg.EconomyMode);
+        AddButton($"Economy Mode / 节约模式: {EconomyLabel(mode)}", mode != Economy.Off, () => cfg.EconomyMode = mode switch
+        {
+            Economy.Off => Economy.Trash,
+            Economy.Trash => Economy.Always,
+            _ => Economy.Off
+        });
+        if (mode != Economy.Off)
+        {
+            AddButton($"Economy: Lift at HP / 解除血线: {cfg.EconomyLiftHpPct}%", false,
+                () => cfg.EconomyLiftHpPct = cfg.EconomyLiftHpPct switch { >= 75 => 55, >= 55 => 40, >= 40 => 25, _ => 75 });
+        }
+        _body.AddChild(MakeLabel("Economy: in fights judged easy at the start (or always), skip talismans, pills and arts with lasting costs. Normal fighting resumes once HP falls to the lift line (default 75%, the light-wound line).",
+            UiType.Tier.Caption, InkSkin.Rooms.Muted));
+
+        _body.AddChild(new HSeparator());
         _body.AddChild(MakeLabel($"{SmarterAutoMod.HotkeyDisplay}: Toggle panel (edit hotkey in config.json). Manual combat & HUD Auto work as vanilla.",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
     }
 
-    private static void AddToggle(string label, bool value, Action<bool> setter)
+    private static string EconomyLabel(string mode) => mode switch
+    {
+        Economy.Trash => "Easy Fights / 弱敌",
+        Economy.Always => "Always / 始终",
+        _ => "OFF"
+    };
+
+    private static void AddToggle(string label, bool value, Action<bool> setter) =>
+        AddButton($"{label}: {(value ? "ON" : "OFF")}", value, () => setter(!value));
+
+    private static void AddButton(string text, bool highlighted, Action onPress)
     {
         var btn = new Button
         {
-            Text = $"{label}: {(value ? "ON" : "OFF")}",
+            Text = text,
             FocusMode = Control.FocusModeEnum.None,
             CustomMinimumSize = new Vector2(0f, 58f),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         UiType.Apply(btn, UiType.Tier.Action);
-        if (value)
+        if (highlighted)
         {
             InkSkin.Golden(btn);
         }
@@ -149,7 +178,7 @@ internal static class SmarterAutoPanel
         }
         btn.Pressed += () =>
         {
-            setter(!value);
+            onPress();
             ModConfig.Save();
             Callable.From(Rebuild).CallDeferred();
         };
@@ -160,6 +189,10 @@ internal static class SmarterAutoPanel
     {
         var label = new Label { Text = text };
         UiType.Apply(label, tier);
+        if (tier == UiType.Tier.Caption)
+        {
+            UiType.Wrap(label);
+        }
         label.AddThemeColorOverride("font_color", color);
         return label;
     }

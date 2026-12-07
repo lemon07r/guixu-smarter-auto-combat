@@ -165,6 +165,12 @@ public static class SmartCombatPatches
             __result = false;
             return;
         }
+        // Before beat fill, which can turn a vanilla "no" into "yes".
+        if (Economy.Blocks(self, mine) && Economy.Active(self, setup))
+        {
+            __result = false;
+            return;
+        }
         if (__result)
         {
             return;
@@ -221,18 +227,23 @@ public static class SmartCombatPatches
         {
             return;
         }
-        double impactIn = StageAccess.ThreatImpactIn(dodging);
+        // ETA via Threat.Reaches: projectiles are built with ImpactIn = 0, which made every dodged shot look imminent.
+        double eta = StageAccess.ThreatEta(dodging, self);
         var threatSkill = StageAccess.ThreatSkill(dodging);
-        if (impactIn < 0.35 || StageAccess.Carries(threatSkill, setup, StageAccess.Controlling))
+        if (eta < 0.35 || StageAccess.Carries(threatSkill, setup, StageAccess.Controlling))
         {
             dash = true;
         }
     }
 
-    // Vanilla pill timing is kept; this only honours the "use pills" toggle.
-    private static bool WantsPillPrefix(object self, ref int? __result)
+    // Vanilla pill timing is kept; this only honours the "use pills" toggle and economy mode.
+    private static bool WantsPillPrefix(object self, CombatSetup setup, ref int? __result)
     {
-        if (!ModConfig.Current.Enabled || ModConfig.Current.UsePills || !StageAccess.IsPlayer(self))
+        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        {
+            return true;
+        }
+        if (ModConfig.Current.UsePills && !Economy.Active(self, setup))
         {
             return true;
         }

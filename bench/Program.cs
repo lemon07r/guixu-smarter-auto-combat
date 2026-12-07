@@ -16,7 +16,7 @@ using Xgame.Infrastructure.Modding;
 
 namespace SmarterAutoBench;
 
-internal static class Program
+internal static partial class Program
 {
     private readonly record struct Tier(string Realm, int Stage);
     private static readonly Tier GoldenCore = new("金丹", 5);
@@ -44,7 +44,7 @@ internal static class Program
 
     private const int DefaultSeedBase = 10001;
     private sealed record Options(HashSet<string> Selected, int? Seeds, int SeedBase,
-        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool Help);
+        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool SelfTest, bool Help);
     private sealed record Matchup(string Foe, BattleBenchSlot[] Slots);
     private readonly record struct FightStats(bool Won, double Seconds, double HpPct, double FocusPct,
         double EnemyHpPct, int Kills, int PillsTaken);
@@ -85,11 +85,7 @@ internal static class Program
         var catalog = new JsonContentCatalog("content", pck, problems: problems);
         Console.WriteLine($"Loaded content v{catalog.ContentVersion} in {sw.Elapsed.TotalSeconds:F2}s.");
 
-        // Apply combat patches once, then toggle ModConfig.Current.Enabled for clean A/B comparisons
-        ModConfig.Current.Enabled = true;
-        ModConfig.Current.UsePills = true;
-        ModConfig.Current.UseTalismans = true;
-        ModConfig.Current.AllowAutoFlee = false;
+        // Apply combat patches once, then toggle ModConfig.Current.Enabled for clean A/B comparisons.
         SmartCombatPatches.Apply(new Harmony("smarter.auto_combat.bench"));
 
         var kits = BattleBench.Kits(catalog);
@@ -99,6 +95,14 @@ internal static class Program
             .Select(g => g.OrderByDescending(k => k.Book.Volume).First())
             .OrderBy(k => k.Book.Class, StringComparer.Ordinal)
             .ToList();
+
+        if (options.SelfTest)
+            return RunSelfTest(catalog, schoolKits);
+
+        ModConfig.Current.Enabled = true;
+        ModConfig.Current.UsePills = true;
+        ModConfig.Current.UseTalismans = true;
+        ModConfig.Current.AllowAutoFlee = false;
 
         Console.WriteLine($"Selected {schoolKits.Count} school kits: {string.Join(", ", schoolKits.Select(k => k.Book.Class))}");
 
@@ -129,7 +133,7 @@ internal static class Program
         int? seeds = null;
         int? seedBase = null;
         string? csvPath = null;
-        bool quick = false, smartOnly = false, legacy = false, help = false;
+        bool quick = false, smartOnly = false, legacy = false, selfTest = false, help = false;
         for (int i = 0; i < args.Length; i++)
         {
             string flag = args[i];
@@ -164,22 +168,26 @@ internal static class Program
                 case "--quick": quick = true; break;
                 case "--smart-only": smartOnly = true; break;
                 case "--legacy": legacy = true; break;
+                case "--self-test": selfTest = true; break;
                 case "--help": case "-h": help = true; break;
                 default: throw new ArgumentException($"Unknown flag: '{flag}'.");
             }
         }
 
-        if (legacy && (selected.Count > 0 || seeds.HasValue || seedBase.HasValue || quick || smartOnly))
+        bool customRun = selected.Count > 0 || seeds.HasValue || seedBase.HasValue || quick || smartOnly;
+        if (selfTest && (customRun || legacy || csvPath is not null))
+            throw new ArgumentException("--self-test uses fixed regression cases and cannot be combined with benchmark options.");
+        if (legacy && customRun)
             throw new ArgumentException("--legacy preserves historical suites, seeds and A/B runs; only --csv can customize its output.");
 
-        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, help);
+        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, selfTest, help);
     }
 
     private static void PrintUsage()
     {
         Console.WriteLine("Usage: SmarterAutoBench [--suite <name[,name]>] [--quick] [--seeds <N>] " +
             "[--seed-base <int>] [--smart-only] [--csv <path>]");
-        Console.WriteLine($"       SmarterAutoBench --legacy [--csv <path>] | --verify-loader | --help\n" +
+        Console.WriteLine($"       SmarterAutoBench --legacy [--csv <path>] | --self-test | --verify-loader | --help\n" +
             $"Suites (default: all at full counts): {string.Join(", ", Suites.Select(s => s.Name))}\n" +
             $"Seeds are consecutive from --seed-base (default: {DefaultSeedBase}); --seeds overrides full/quick counts.");
     }

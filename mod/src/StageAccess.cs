@@ -75,6 +75,8 @@ internal static class StageAccess
     // Threat getters (Threat is a readonly record struct)
     public static Func<object, SkillSpec> ThreatSkill { get; private set; } = null!;
     public static Func<object, double> ThreatImpactIn { get; private set; } = _ => 1.0;
+    // Seconds until the threat lands on the unit at its current position, or +inf if it won't hit there.
+    public static Func<object, object, double> ThreatEta { get; private set; } = (_, _) => double.PositiveInfinity;
 
     // Static methods on Skills & Brains
     public static Func<object, SkillSpec, int> FocusCost { get; private set; } = (_, _) => 0;
@@ -168,6 +170,7 @@ internal static class StageAccess
             // Threat
             ThreatSkill = PropGetter<SkillSpec>(ThreatType, "Skill");
             ThreatImpactIn = PropGetter<double>(ThreatType, "ImpactIn");
+            ThreatEta = BuildThreatEta(ThreatType, UnitStateType);
 
             // Skills
             FocusCost = StaticFunc2ObjArg<SkillSpec, int>(SkillsType, "FocusCost", UnitStateType, typeof(SkillSpec));
@@ -326,6 +329,25 @@ internal static class StageAccess
         var p3 = Expression.Parameter(typeof(CombatSetup), "a3");
         var call = Expression.Call(m, Expression.Convert(p0, unitType), Expression.Convert(p1, unitType), p2, p3);
         return Expression.Lambda<Func<object, object, SkillSpec, CombatSetup, bool>>(call, p0, p1, p2, p3).Compile();
+    }
+
+    // Threat.Reaches(Spot point, UnitState self, out double seconds); projectiles carry ImpactIn = 0, so their ETA only comes from here.
+    private static Func<object, object, double> BuildThreatEta(Type threatType, Type unitType)
+    {
+        var m = AccessTools.Method(threatType, "Reaches", new[] { typeof(Spot), unitType, typeof(double).MakeByRefType() })
+            ?? throw new MissingMethodException(threatType.FullName, "Reaches");
+        var pos = AccessTools.Property(unitType, "Position") ?? throw new MissingMemberException(unitType.FullName, "Position");
+        var t = Expression.Parameter(typeof(object), "threat");
+        var u = Expression.Parameter(typeof(object), "unit");
+        var unit = Expression.Variable(unitType, "self");
+        var secs = Expression.Variable(typeof(double), "secs");
+        var body = Expression.Block(new[] { unit, secs },
+            Expression.Assign(unit, Expression.Convert(u, unitType)),
+            Expression.Condition(
+                Expression.Call(Expression.Unbox(t, threatType), m, Expression.Property(unit, pos), unit, secs),
+                secs,
+                Expression.Constant(double.PositiveInfinity)));
+        return Expression.Lambda<Func<object, object, double>>(body, t, u).Compile();
     }
 
     private static Func<object, Spot, object, SkillSpec, bool> BuildScreenedAt(Type brainsType, Type unitType)

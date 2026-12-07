@@ -20,8 +20,9 @@ internal static class SmartBrainFactory
             RepickMin = beastsOnly ? baseBrain.RepickMin : 0.35,
             RepickMax = beastsOnly ? baseBrain.RepickMax : 0.5,
             // Shorter target lead: vanilla's 0.3-0.6s over-leads strafing targets and misses more.
-            LeadMin = 0.25,
-            LeadMax = 0.4,
+            // 0.20-0.30 measured +1.0 score over 0.25-0.40 (25k paired fights); keep > 0 so dash landing spots are still read.
+            LeadMin = 0.2,
+            LeadMax = 0.3,
             Charge = (baseBrain.Charge ?? new ChargePlay()) with
             {
                 Calm = new TierOdds(0.0, 15.0, 85.0),
