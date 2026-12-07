@@ -35,6 +35,9 @@ public sealed class ModConfig
     [JsonPropertyName("autoTame")]
     public bool AutoTame { get; set; } = false;
 
+    [JsonPropertyName("hotkey")]
+    public string Hotkey { get; set; } = "F8";
+
     public static void Load(string modRoot)
     {
         ConfigPath = Path.Combine(modRoot, "config.json");
@@ -46,6 +49,10 @@ public sealed class ModConfig
                 var parsed = JsonSerializer.Deserialize<ModConfig>(json, JsonOptions);
                 if (parsed != null)
                 {
+                    if (string.IsNullOrWhiteSpace(parsed.Hotkey))
+                    {
+                        parsed.Hotkey = "F8";
+                    }
                     Current = parsed;
                     return;
                 }

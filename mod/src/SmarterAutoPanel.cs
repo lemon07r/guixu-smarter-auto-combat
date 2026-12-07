@@ -125,7 +125,7 @@ internal static class SmarterAutoPanel
         AddToggle("Auto-Tame Beasts / 自动收服妖兽", cfg.AutoTame, v => cfg.AutoTame = v);
 
         _body.AddChild(new HSeparator());
-        _body.AddChild(MakeLabel("Ctrl+F8: Toggle panel. Manual combat & HUD Auto button work as vanilla.",
+        _body.AddChild(MakeLabel($"{SmarterAutoMod.HotkeyDisplay}: Toggle panel (edit hotkey in config.json). Manual combat & HUD Auto work as vanilla.",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
     }
 

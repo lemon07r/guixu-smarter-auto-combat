@@ -1,6 +1,6 @@
-# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.15.5)
+# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.15.10)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.15.5`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 13 schools, and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.15.10`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 13 schools, and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
 
 ---
 
@@ -15,7 +15,7 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
   - **Beat Fill**: While a tiered skill's beat gate waits on a skill that is still cooling down, vanilla idles. The mod casts other skills that finish before it is ready.
 - **Dash-Evade**: Dashes instead of side-stepping against hard crowd control or hits landing within `0.35s`.
 - **Auto-Tame Beasts (opt-in, off by default)**: The game blocks the 收服 seal while Auto is on. With `AutoTame` enabled, auto combat seals a tameable beast once the game's capture hold keeps it at 1 HP (the best odds), as long as the player hasn't been hit in the last second. If the seal fails, the beast is still at 1 HP and dies to the next hit. Capture odds and rules are the game's own.
-- **Runtime Config (`Ctrl+F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default) and `AutoTame` (off by default) in-game; persisted to `mod/config.json`. Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
+- **Runtime Config (`F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default) and `AutoTame` (off by default) in-game; persisted to `mod/config.json` (customize `hotkey` there if desired, e.g. `"F8"`, `"Shift+F8"`, `"Ctrl+Shift+A"`). Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
 
 ### What v0.3.0 removed, and why
 
@@ -29,7 +29,7 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 
 ---
 
-## Headless Battle Bench A/B Results (game `0.15.5`)
+## Headless Battle Bench A/B Results (benchmarked on game `0.15.5`, verified on `0.15.10`)
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
 
@@ -105,7 +105,7 @@ Not in `v0.3.0`:
 2. **Terrain & Wall Kiting**: Dynamic obstacle-aware kiting paths and choke-point positioning on rough terrain maps.
 3. **Companion / Spirit Beast Synergy**: Coordinating player debuffs/priming with allied beast/companion cooldowns.
 4. **Exact-Frame Guard/Parry Timing**: Timing `Sword Guard` or parry skills to the exact projectile arrival frame instead of reactive HP/struck heuristics.
-5. **In-Game AI Profile Presets**: Multiple selectable presets in the `Ctrl+F8` panel (e.g., *Burst*, *Kite/Sustain*, *Boss*).
+5. **In-Game AI Profile Presets**: Multiple selectable presets in the `F8` panel (e.g., *Burst*, *Kite/Sustain*, *Boss*).
 
 ---
 

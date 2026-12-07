@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
 using Xgame.GodotPresentation.Bootstrap;
@@ -8,6 +9,14 @@ namespace SmarterAutoCombat;
 
 public static class SmarterAutoMod
 {
+    public readonly record struct HotkeyBinding(Key Key, bool Ctrl, bool Shift, bool Alt, string Display);
+
+    private static readonly HotkeyBinding DefaultHotkey = new(Key.F8, false, false, false, "F8");
+    private static string? _cachedHotkeySpec;
+    private static HotkeyBinding _cachedHotkey = DefaultHotkey;
+
+    public static string HotkeyDisplay => GetActiveHotkey().Display;
+
     [ModInitializer]
     public static void Initialize(ModCodeContext context)
     {
@@ -31,14 +40,102 @@ public static class SmarterAutoMod
         Console.WriteLine("GUIXU_SMARTER_AUTO_READY: " + context.ModId);
     }
 
+    public static HotkeyBinding ParseHotkey(string? spec)
+    {
+        if (string.IsNullOrWhiteSpace(spec))
+        {
+            return DefaultHotkey;
+        }
+
+        bool ctrl = false;
+        bool shift = false;
+        bool alt = false;
+        Key key = Key.None;
+
+        foreach (string raw in spec.Split('+'))
+        {
+            string token = raw.Trim();
+            if (token.Length == 0)
+            {
+                continue;
+            }
+
+            if (token.Equals("Ctrl", StringComparison.OrdinalIgnoreCase)
+                || token.Equals("Control", StringComparison.OrdinalIgnoreCase)
+                || token.Equals("Meta", StringComparison.OrdinalIgnoreCase)
+                || token.Equals("Cmd", StringComparison.OrdinalIgnoreCase)
+                || token.Equals("Super", StringComparison.OrdinalIgnoreCase))
+            {
+                ctrl = true;
+                continue;
+            }
+
+            if (token.Equals("Shift", StringComparison.OrdinalIgnoreCase))
+            {
+                shift = true;
+                continue;
+            }
+
+            if (token.Equals("Alt", StringComparison.OrdinalIgnoreCase))
+            {
+                alt = true;
+                continue;
+            }
+
+            if (key != Key.None)
+            {
+                return DefaultHotkey;
+            }
+
+            if (int.TryParse(token, out _)
+                || !Enum.TryParse<Key>(token, ignoreCase: true, out Key parsed)
+                || parsed == Key.None
+                || !Enum.IsDefined(parsed))
+            {
+                return DefaultHotkey;
+            }
+
+            key = parsed;
+        }
+
+        if (key == Key.None)
+        {
+            return DefaultHotkey;
+        }
+
+        var parts = new List<string>(4);
+        if (ctrl) parts.Add("Ctrl");
+        if (shift) parts.Add("Shift");
+        if (alt) parts.Add("Alt");
+        parts.Add(key.ToString());
+        return new HotkeyBinding(key, ctrl, shift, alt, string.Join("+", parts));
+    }
+
+    private static HotkeyBinding GetActiveHotkey()
+    {
+        string spec = ModConfig.Current.Hotkey ?? "";
+        if (!string.Equals(_cachedHotkeySpec, spec, StringComparison.Ordinal))
+        {
+            _cachedHotkey = ParseHotkey(spec);
+            _cachedHotkeySpec = spec;
+        }
+        return _cachedHotkey;
+    }
+
     private static bool _hotkeyHeld;
 
     private static void OnProcess(GameBootstrap __instance)
     {
         try
         {
-            bool pressed = Input.IsKeyPressed(Key.F8)
-                && (Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta));
+            var hk = GetActiveHotkey();
+            bool ctrlOrMeta = Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta);
+            bool shift = Input.IsKeyPressed(Key.Shift);
+            bool alt = Input.IsKeyPressed(Key.Alt);
+            bool pressed = Input.IsKeyPressed(hk.Key)
+                && ctrlOrMeta == hk.Ctrl
+                && shift == hk.Shift
+                && alt == hk.Alt;
             if (pressed && !_hotkeyHeld)
             {
                 SmarterAutoPanel.Toggle(__instance);

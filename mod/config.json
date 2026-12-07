@@ -3,5 +3,7 @@
   "autoStartInBattle": false,
   "usePills": true,
   "useTalismans": true,
-  "allowAutoFlee": false
+  "allowAutoFlee": false,
+  "autoTame": false,
+  "hotkey": "F8"
 }

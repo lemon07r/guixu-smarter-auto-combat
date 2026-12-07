@@ -423,8 +423,41 @@ internal static class Program
         return new FightStats(won, snap.Seconds, hpPct, focusPct, enemyHpPct, kills, playerUnit.PillsTaken);
     }
 
+    private static bool VerifyHotkeyParsing()
+    {
+        var defaultHk = new SmarterAutoMod.HotkeyBinding(Godot.Key.F8, false, false, false, "F8");
+        var cases = new (string? Input, SmarterAutoMod.HotkeyBinding Expected)[]
+        {
+            (null, defaultHk),
+            ("", defaultHk),
+            ("notakey", defaultHk),
+            ("123", defaultHk),
+            ("F7+F8", defaultHk),
+            ("F8", defaultHk),
+            ("Ctrl+F8", new(Godot.Key.F8, true, false, false, "Ctrl+F8")),
+            ("Shift+F9", new(Godot.Key.F9, false, true, false, "Shift+F9")),
+            ("ctrl+shift+c", new(Godot.Key.C, true, true, false, "Ctrl+Shift+C"))
+        };
+
+        foreach (var (input, expected) in cases)
+        {
+            var actual = SmarterAutoMod.ParseHotkey(input);
+            if (actual != expected)
+            {
+                Console.Error.WriteLine($"Hotkey parse mismatch for '{input}': expected {expected}, got {actual}");
+                return false;
+            }
+        }
+        Console.WriteLine("Hotkey parsing OK.");
+        return true;
+    }
+
     private static int VerifyModLoader(string modDir, string gameDir)
     {
+        if (!VerifyHotkeyParsing())
+        {
+            return 1;
+        }
         var manifest = ModManifest.Parse(File.ReadAllText(Path.Combine(modDir, "mod.json")));
         if (!ModManifest.IsValidId(manifest.Id))
         {
