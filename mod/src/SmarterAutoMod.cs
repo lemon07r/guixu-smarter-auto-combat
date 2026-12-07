@@ -37,6 +37,15 @@ public static class SmarterAutoMod
             Console.WriteLine("GUIXU_SMARTER_AUTO_UI_PATCH_SKIPPED: " + ex.Message);
         }
 
+        try
+        {
+            AutoChat.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_CHAT_DISABLED: " + ex.Message);
+        }
+
         Console.WriteLine("GUIXU_SMARTER_AUTO_READY: " + context.ModId);
     }
 

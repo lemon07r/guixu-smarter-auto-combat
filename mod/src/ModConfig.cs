@@ -35,6 +35,9 @@ public sealed class ModConfig
     [JsonPropertyName("autoTame")]
     public bool AutoTame { get; set; } = false;
 
+    [JsonPropertyName("autoChat")]
+    public bool AutoChat { get; set; } = false;
+
     // "off" | "trash" (only fights judged easy at the start) | "always".
     [JsonPropertyName("economyMode")]
     public string EconomyMode { get; set; } = Economy.Off;

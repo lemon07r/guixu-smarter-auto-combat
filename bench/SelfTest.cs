@@ -1,8 +1,15 @@
+using System.Text.Json;
 using Guixu.Stage.Combat;
+using Guixu.Stage.Contracts;
 using SmarterAutoCombat;
 using Xgame.Application.Combat;
 using Xgame.Application.Contracts;
+using Xgame.Application.Society;
+using Xgame.Domain.Characters;
 using Xgame.Domain.Content;
+using Xgame.Domain.Maps;
+using Xgame.Domain.Society;
+using Xgame.Domain.World;
 
 namespace SmarterAutoBench;
 
@@ -140,6 +147,112 @@ internal static partial class Program
             (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.EconomyLiftHpPct) = saved;
         }
 
+        Check("AutoChat reflection binding", () => AutoChat.EnsureBound()
+            ? (true, "AutoChat reflection members bound") : (false, "AutoChat.EnsureBound returned false"));
+
+        RunAutoChatSelfTests(catalog, Check);
+
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void RunAutoChatSelfTests(IContentCatalog catalog, Action<string, Func<(bool Passed, string Reason)>> check)
+    {
+        const string siteId = "test.site";
+        const string otherSiteId = "test.other_site";
+        var now = WorldDate.Initial;
+
+        static WorldCharacter MakePerson(string id, string name, string loc, bool alive = true,
+            NpcSeclusion? seclusion = null, IReadOnlyList<Injury>? injuries = null)
+        {
+            var look = new LookRecord
+            {
+                Base = "human_male",
+                Race = "human",
+                Choice = new Dictionary<string, string?>(),
+                Colors = new Dictionary<string, string?>(),
+                Shape = new Dictionary<string, int>(),
+                SkinTraits = new Dictionary<string, string?>(),
+                HairMirror = false,
+                EyeMirror = false,
+                BrowMirror = false,
+                MarkStyles = new Dictionary<string, JsonElement>(),
+                Extra = new Dictionary<string, JsonElement>()
+            };
+            var profile = new CharacterProfile(
+                name, "男", look,
+                Array.Empty<string>(), Array.Empty<string>(),
+                new Dictionary<string, int>(), new Dictionary<string, double>(),
+                "method.basic");
+            return new WorldCharacter(
+                id, profile, 20, "origin.test", "balanced", "炼气", 3, 0, loc, "group.test", "散修",
+                DeathAt: alive ? null : WorldDate.Initial,
+                Injuries: injuries)
+            {
+                Seclusion = seclusion
+            };
+        }
+
+        var player = MakePerson("player", "Player", siteId);
+        var eligible = MakePerson("npc.eligible", "Eligible", siteId);
+        var secluded = MakePerson("npc.secluded", "Secluded", siteId,
+            seclusion: new NpcSeclusion(now, now.AdvanceDays(60), "闭关"));
+        var hostile = MakePerson("npc.hostile", "Hostile", siteId);
+        var laidUp = MakePerson("npc.laidup", "LaidUp", siteId,
+            injuries: new[] { new Injury(InjuryGrade.Severe, "重伤", now) });
+        var elsewhere = MakePerson("npc.elsewhere", "Elsewhere", otherSiteId);
+        var dead = MakePerson("npc.dead", "Dead", siteId, alive: false);
+
+        var characters = new[] { player, eligible, secluded, hostile, laidUp, elsewhere, dead };
+        var relationsList = new[]
+        {
+            new WorldRelation("general", new RelationState(hostile.PersonId, player.PersonId, AffinityValue: -200))
+        };
+
+        var world = new WorldSnapshot(
+            156, catalog.ContentVersion, Guid.NewGuid(), DateTimeOffset.UtcNow,
+            "scenario.test", "country.test", new[] { "county.test" }, "county.test",
+            player.PersonId, now, 12345, characters, relationsList,
+            new Dictionary<string, int>(), Array.Empty<WorldMessage>());
+
+        var interactions = new InteractionService(catalog.Interactions, world: () => world);
+        var relations = RelationLedger.FromSnapshot(world.Relations, world.Favours);
+        var kinds = RelationKindGraph.Import(world.RelationKinds);
+
+        check("AutoChat eligibility filtering", () =>
+        {
+            var targets = AutoChat.FindEligibleTargets(world, catalog, interactions, relations, kinds, siteId);
+            bool ok = targets.Count == 1 && targets[0].PersonId == eligible.PersonId;
+            return (ok, $"targets=[{string.Join(",", targets.Select(t => t.PersonId))}] (expected [npc.eligible])");
+        });
+
+        check("AutoChat monthly cooldown & next-month reset", () =>
+        {
+            var msgProp = new MessagePropagationService();
+            var attempt = interactions.BeginAttempt(world, msgProp);
+            var ctx = PlayerConsent.Context(world, catalog, attempt,
+                catalog.Interactions.Single(i => i.Id == AutoChat.ChatInteractionId),
+                eligible, null, true, null);
+            var decision = attempt.Service.Submit(AutoChat.ChatInteractionId, player.PersonId, eligible.PersonId, now, ctx, true, siteId);
+            attempt.CommitCooldowns();
+
+            var afterSameMonth = AutoChat.FindEligibleTargets(world, catalog, interactions, relations, kinds, siteId);
+            var nextMonth = now.AdvanceDays(35);
+            var worldNextMonth = world with { CurrentDate = nextMonth };
+            var afterNextMonth = AutoChat.FindEligibleTargets(worldNextMonth, catalog, interactions, relations, kinds, siteId);
+
+            bool ok = decision.IsAccepted
+                && afterSameMonth.Count == 0
+                && afterNextMonth.Count == 1 && afterNextMonth[0].PersonId == eligible.PersonId;
+            return (ok, $"accepted={decision.IsAccepted}, sameMonth={afterSameMonth.Count}, nextMonth={afterNextMonth.Count}");
+        });
+
+        check("AutoChat hovering & wrong-site guard", () =>
+        {
+            var hoveringWorld = world with { PlayerAir = new PlayerAirState(Hover: new MapPoint(0, 0), Near: false) };
+            var whenHovering = AutoChat.FindEligibleTargets(hoveringWorld, catalog, interactions, relations, kinds, siteId);
+            var whenWrongSite = AutoChat.FindEligibleTargets(world, catalog, interactions, relations, kinds, otherSiteId);
+            bool ok = whenHovering.Count == 0 && whenWrongSite.Count == 0;
+            return (ok, $"hovering={whenHovering.Count}, wrongSite={whenWrongSite.Count}");
+        });
     }
 }

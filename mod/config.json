@@ -5,6 +5,7 @@
   "useTalismans": true,
   "allowAutoFlee": false,
   "autoTame": false,
+  "autoChat": false,
   "economyMode": "off",
   "economyLiftHpPct": 75,
   "hotkey": "F8"

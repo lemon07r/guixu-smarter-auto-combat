@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 (game 0.15.10)
+
+- **Auto-Chat on Location Entry** (new, opt-in, off by default). Toggle `Auto-Chat on Location Entry` in the `F8` panel (or set `autoChat: true` in `config.json`). When enabled, entering a location automatically chats (`interaction.chat`, 0 days) once per month with all visible, non-hostile NPCs you haven't chatted with yet this month (skips secluded or laid-up NPCs). Independent of the combat AI `Enabled` toggle.
+- **Chat All Here Now**: manual button in the `F8` panel when at a location or on the map to immediately chat with all eligible NPCs at your current site.
+- New config key: `autoChat` (`false` by default).
+
 ## v0.5.0 (game 0.15.10)
 
 - **Economy Mode** (new, opt-in, off by default). Set it in the `F8` panel to `Easy Fights` or `Always`. While it's active, auto combat skips talismans, pills and arts with a lasting cost (lifespan, blood, soul or cultivation). Once HP falls to the lift line (`Lift at HP` in the panel, default 75%), the rest of the fight uses the normal settings. Changing the mode mid-fight takes effect immediately. Easy fights: no higher-realm foe, and (total foe HP × total foe power) ≤ 30% of the player's.

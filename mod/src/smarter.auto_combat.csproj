@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <Reference Include="Xgame"><HintPath>$(GameBin)Xgame.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Xgame.Application"><HintPath>$(GameBin)Xgame.Application.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Xgame.Domain"><HintPath>$(GameBin)Xgame.Domain.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Guixu.Stage.Core"><HintPath>$(GameBin)Guixu.Stage.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Xgame.Infrastructure"><HintPath>$(GameBin)Xgame.Infrastructure.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="GodotSharp"><HintPath>$(GameBin)GodotSharp.dll</HintPath><Private>false</Private></Reference>

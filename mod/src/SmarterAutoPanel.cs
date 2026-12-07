@@ -10,9 +10,11 @@ internal static class SmarterAutoPanel
     private static CanvasLayer? _layer;
     private static PanelContainer? _panel;
     private static VBoxContainer? _body;
+    private static GameBootstrap? _host;
 
     public static void Toggle(GameBootstrap host)
     {
+        _host = host;
         EnsureBuilt(host);
         if (_panel == null)
         {
@@ -141,6 +143,35 @@ internal static class SmarterAutoPanel
                 () => cfg.EconomyLiftHpPct = cfg.EconomyLiftHpPct switch { >= 75 => 55, >= 55 => 40, >= 40 => 25, _ => 75 });
         }
         _body.AddChild(MakeLabel("Economy: in fights judged easy at the start (or always), skip talismans, pills and arts with lasting costs. Normal fighting resumes once HP falls to the lift line (default 75%, the light-wound line).",
+            UiType.Tier.Caption, InkSkin.Rooms.Muted));
+
+        _body.AddChild(new HSeparator());
+        AddToggle("Auto-Chat on Location Entry / 进地点自动闲谈", cfg.AutoChat, v => cfg.AutoChat = v);
+        if (AutoChat.CanRunNow(_host))
+        {
+            var chatNow = new Button
+            {
+                Text = "Chat All Here Now / 立即与在场人物闲谈",
+                FocusMode = Control.FocusModeEnum.None,
+                CustomMinimumSize = new Vector2(0f, 58f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+            };
+            UiType.Apply(chatNow, UiType.Tier.Action);
+            InkSkin.VenueButton(chatNow);
+            chatNow.Pressed += () =>
+            {
+                if (_panel != null && GodotObject.IsInstanceValid(_panel))
+                {
+                    _panel.Visible = false;
+                }
+                if (_host != null)
+                {
+                    AutoChat.RunNow(_host);
+                }
+            };
+            _body.AddChild(chatNow);
+        }
+        _body.AddChild(MakeLabel("Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI).",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
         _body.AddChild(new HSeparator());
