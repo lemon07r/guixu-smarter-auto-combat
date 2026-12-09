@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.1 (game 0.16.1)
+
+- Targets game 0.16.1 (bugbeta branch). Built and checked against 0.16.1: all hooks bind, the self-test passes, and the bench covers 14 schools, including the new puppet school.
+- **Economy Mode**: foe puppets now count toward foe strength when judging whether a fight is easy. In 0.16.1, puppets join mid-fight and weren't counted, so a fight against a puppeteer could be judged easy when it wasn't. Your own puppets still don't count, which keeps the check on the cautious side.
+
 ## v0.6.0 (game 0.15.10)
 
 - **Auto-Chat on Location Entry** (new, opt-in, off by default). Toggle `Auto-Chat on Location Entry` in the `F8` panel (or set `autoChat: true` in `config.json`). When enabled, entering a location automatically chats (`interaction.chat`, 0 days) once per month with all visible, non-hostile NPCs you haven't chatted with yet this month (skips secluded or laid-up NPCs). Independent of the combat AI `Enabled` toggle.

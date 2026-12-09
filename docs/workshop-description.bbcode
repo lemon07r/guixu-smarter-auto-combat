@@ -1,10 +1,10 @@
-Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivation schools[/b], and can optionally [b]tame beasts for you[/b]. Player-only: no stat buffs, no skill balance changes, enemy AI untouched, manual combat unchanged.
-[h2]Battle Bench Results (v0.15.10, identical seeds, vanilla -> v0.5.0, 12 seeds/matchup)[/h2]
+Makes the game's built-in Auto-Combat AI fight better overall, with support for [b]all 14 cultivation schools[/b] (including the 0.16.1 puppet school), and can optionally [b]tame beasts for you[/b]. Player-only: no stat buffs, no skill balance changes, enemy AI untouched, manual combat unchanged.
+[h2]Battle Bench Results (v0.16.1, identical seeds, vanilla -> v0.6.1, 12 seeds/matchup)[/h2]
 [list]
-[*][b]1v1 mirror duels (13 schools):[/b] win rate 55.1% -> [b]72.4%[/b], remaining HP 14.5% -> 24.1%
-[*][b]1v1 cross-school (all 156 pairings, 1,872 fights):[/b] win rate 50.5% -> [b]61.4%[/b]
-[*][b]Underdog duels (1 realm stage weaker):[/b] win rate 23.7% -> [b]41.0%[/b] | [b]1v4 swarms:[/b] 14.7% -> [b]23.1%[/b]
-[*][b]Chief beasts & bosses (780 fights):[/b] win rate 77.9% -> 79.0%, clear time 64.0s -> [b]59.5s[/b], remaining HP 41.3% -> 43.3%
+[*][b]1v1 mirror duels (14 schools):[/b] win rate 53.6% -> [b]69.6%[/b], remaining HP 17.5% -> 23.1%
+[*][b]1v1 cross-school (all 182 pairings, 2,184 fights):[/b] win rate 48.9% -> [b]61.6%[/b]
+[*][b]Underdog duels (1 realm stage weaker):[/b] win rate 28.6% -> [b]45.2%[/b] | [b]1v4 swarms:[/b] 26.8% -> [b]37.5%[/b]
+[*][b]Chief beasts & bosses, one at a time (840 fights):[/b] win rate 27.7% -> [b]38.6%[/b], clear time 55.6s -> [b]51.1s[/b], remaining HP 11.5% -> 15.9%
 [/list]
 [h2]Improvements & Recent Updates[/h2]
 [list]
@@ -14,29 +14,29 @@ Makes the game's built-in Auto-Combat AI fight better across [b]all 13 cultivati
 [*][b]Economy Mode (v0.5.0, off by default):[/b] in easy fights (or always), auto combat skips talismans, pills and arts that cost lifespan/blood/soul/cultivation, and fights normally again once HP drops to the lift line (default 75%, adjustable in the panel). With [i]Easy Fights[/i], strong builds used ~75% fewer talismans in easy fights with the same HP left, and hard fights are unaffected; [i]Always[/i] also applies to hard fights.
 [*][b]Auto-Chat on Location Entry (v0.6.0, off by default):[/b] enable in the F8 panel to automatically chat (0 days) once per month with all visible, non-hostile NPCs you haven't chatted with yet this month upon entering a location (skips secluded/laid-up NPCs, independent of combat AI). Also includes a manual [i]Chat All Here Now[/i] button in the F8 panel.
 [*][b]Auto-Tame Beasts (v0.4.0, off by default):[/b] normally blocked while Auto is on; enable in the F8 panel to seal tameable beasts held at 1 HP (best odds) when not just hit, using vanilla odds (~14% in chief fights, ~50% in normal beast fights, no extra deaths, faster clears).
+[*][b]v0.6.1:[/b] updated for game [b]v0.16.1[/b] (bugbeta); Economy Mode now counts enemy puppets when judging easy fights.
 [*][b]v0.6.0:[/b] added opt-in Auto-Chat on location entry and manual [i]Chat All Here Now[/i] button in the F8 panel.
 [*][b]v0.5.0:[/b] tighter aim lead (+1 score point over v0.4.1 on 25,344 paired fights), projectile dash-evade timing fix, Economy Mode.
-[*][b]v0.4.1 & v0.3.0:[/b] verified for [b]v0.15.10[/b], default hotkey changed to [b]F8[/b] (customizable via [b]hotkey[/b] in [i]config.json[/i]); beat fill added, [i]Use Talismans[/i] toggle fixed, and non-contributing heuristics pruned after ~23,000-fight ablations (half the size, fewer pills used).
 [/list]
 [h2]Controls & Compatibility[/h2]
 [list]
 [*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]F8[/b] for settings ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i], [i]Economy Mode[/i], [i]Auto-Chat[/i]); customize [b]hotkey[/b] in [i]config.json[/i]. Turning [i]Enabled[/i] off restores vanilla AI.
-[*][b]Compatibility:[/b] verified for game [b]v0.15.10[/b]. Player-only; enemy AI is never strengthened. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
+[*][b]Compatibility:[/b] verified for game [b]v0.16.1[/b] (bugbeta branch). Player-only; enemy AI is never strengthened. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
 [*][b]Companion Mod:[/b] check out [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722]Clear Choices — Mechanical Transparency & Outcome Previews[/url] — previews exact event/dialogue outcomes, Foundation 7x4 & upper-realm progression, nested keyword tooltips, and hidden game mechanics with zero mutation.
 [*][b]Open Source (MIT):[/b] [url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub — source code, benchmark tool & issues[/url]
 [/list]
 [hr][/hr]
 [h2]简体中文简介[/h2]
-在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 13 流派，适配版本 [b]v0.15.10[/b]），并可选[b]自动收服妖兽[/b]。
+在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级玩家端原生自动战斗 AI（适配全 14 流派，含 0.16.1 新增傀儡流派，适配版本 [b]v0.16.1[/b]），并可选[b]自动收服妖兽[/b]。
 [list]
-[*][b]实测收益（同种子 Battle Bench，游戏 v0.15.10，原版 -> v0.5.0，每组 12 种子）：[/b]1v1 镜像胜率 55.1% -> [b]72.4%[/b]（残血 14.5% -> 24.1%）；1v1 跨流派（156 组合/1872 场）50.5% -> [b]61.4%[/b]；越级挑战 23.7% -> [b]41.0%[/b]；1v4 围攻 14.7% -> [b]23.1%[/b]；头目与 Boss（780 场）77.9% -> 79.0%，清场 64.0s -> [b]59.5s[/b]（残血 41.3% -> 43.3%）。
+[*][b]实测收益（同种子 Battle Bench，游戏 v0.16.1，原版 -> v0.6.1，每组 12 种子）：[/b]1v1 镜像胜率 53.6% -> [b]69.6%[/b]（残血 17.5% -> 23.1%）；1v1 跨流派（182 组合/2184 场）48.9% -> [b]61.6%[/b]；越级挑战 28.6% -> [b]45.2%[/b]；1v4 围攻 26.8% -> [b]37.5%[/b]；头目与 Boss（840 场）27.7% -> [b]38.6%[/b]，清场 55.6s -> [b]51.1s[/b]（残血 11.5% -> 15.9%）。
 [*][b]战斗优化：[/b]缩短移动目标提前量（0.3-0.6s -> 0.2-0.3s，最大单项提升）；移除开战 0.5s 发呆并优化对人走位；强化流派机制（金系满蓄不轻断、光系长通道短间歇、剑系 100% 踩拍并补位）；硬控或即将命中时冲刺闪避；默认关闭自动逃跑。
 [*][b]节约模式（v0.5.0，默认关闭）：[/b]弱敌战斗（或所有战斗）中不用符箓、丹药及消耗寿元/精血/神魂/修为的功法，气血降至解除血线（默认 75%，可在面板调整）后恢复正常打法。“弱敌”档下实测强力角色打弱敌符箓消耗减少约 75%，残血不变，强敌战斗不受影响；“始终”档对强敌战斗同样生效。
 [*][b]进地点自动闲谈（v0.6.0，默认关闭）：[/b]在 F8 面板开启后，进入地点时自动与本月尚未闲谈的在场非敌对人物逐一闲谈（不耗天数，自动跳过闭关或重伤卧床者，不受战斗总开关影响）；在地点或大地图打开 F8 面板也可点击「立即与在场人物闲谈」。
 [*][b]自动收服妖兽（v0.4.0，默认关闭）：[/b]在 F8 面板开启后，妖兽被保在 1 血且近 1 秒未受击时按原版成功率自动结印收服（实测头目约 14%、普通妖兽约一半，不增阵亡且清场更快）。
+[*][b]v0.6.1：[/b]适配游戏 [b]v0.16.1[/b]（bugbeta）；节约模式判断弱敌时计入敌方傀儡。
 [*][b]v0.6.0：[/b]新增进地点自动闲谈（默认关闭）及 F8 面板手动一键闲谈按钮。
 [*][b]v0.5.0：[/b]进一步缩短提前量（2.5 万场配对测试较 v0.4.1 再提升约 1 分）、修正飞行道具冲刺闪避判定、新增节约模式。
-[*][b]近期更新（v0.4.1 / v0.3.0）：[/b]基于游戏 [b]v0.15.10[/b] 验证，默认快捷键改为 [b]F8[/b]（可在 [i]config.json[/i] 的 [b]hotkey[/b] 字段自定义）；新增节拍补位、修复「符箓」开关，并经约 2.3 万场消融测试精简无效逻辑（代码减半、丹药消耗更少）。
 [*][b]快捷键与兼容：[/b]战斗内随时开关原生「自动」，按 [b]F8[/b] 打开设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服、节约模式、自动闲谈；关闭总开关即恢复原版 AI）。Harmony 代码模组存档独立保存且该存档无法解锁 Steam 成就。
 [*][b]搭配模组：[/b]推荐搭配同作者模组 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722]Clear Choices — Mechanical Transparency & Outcome Previews / 明示抉择 — 机制透明与后果预览[/url] — 零污染预览事件/剧情选项后果、筑基7×4与高阶突破规则、提示卡内关键词悬停预览与全系统机制透明。
 [*][b]开源地址（MIT）：[/b][url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]

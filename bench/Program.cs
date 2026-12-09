@@ -339,8 +339,8 @@ internal static partial class Program
 
     private static void RunLegacy(IContentCatalog catalog, List<BattleBenchKit> schoolKits, TextWriter? csv)
     {
-        // Suite 1: 1v1 Mirror Duels (All 13 schools x 5 seeds)
-        Console.WriteLine("\n=== SUITE 1: 1v1 Mirror Duels (All 13 Schools x 5 seeds, Golden Core) ===");
+        // Suite 1: 1v1 Mirror Duels (all schools x 5 seeds)
+        Console.WriteLine("\n=== SUITE 1: 1v1 Mirror Duels (All Schools x 5 seeds, Golden Core) ===");
         RunLegacySuite(catalog, schoolKits, new[] { 101L, 202L, 303L, 404L, 505L }, "mirror", csv);
 
         // Suite 2: 1v3 Group Encounters (6 diverse schools x 3 seeds)

@@ -1,6 +1,6 @@
-# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.15.10)
+# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.16.1)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.15.10`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 13 schools, and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.16.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
 
 ---
 
@@ -15,7 +15,7 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
   - **Beat Fill**: While a tiered skill's beat gate waits on a skill that is still cooling down, vanilla idles. The mod casts other skills that finish before it is ready.
 - **Dash-Evade**: Dashes instead of side-stepping against hard crowd control or hits landing within `0.35s` (projectile arrival time is measured from the projectile's position and speed).
 - **Auto-Tame Beasts (opt-in, off by default)**: The game blocks the 收服 seal while Auto is on. With `AutoTame` enabled, auto combat seals a tameable beast once the game's capture hold keeps it at 1 HP (the best odds), as long as the player hasn't been hit in the last second. If the seal fails, the beast is still at 1 HP and dies to the next hit. Capture odds and rules are the game's own.
-- **Economy Mode (opt-in, off by default)**: Saves consumables in easy fights. In fights judged easy at the start (`Easy Fights`), or in every fight (`Always`), auto combat skips talismans, pills and arts with a lasting cost (lifespan, blood, soul or cultivation). Once HP falls to the lift line (`Lift at HP` in the panel: 75 / 55 / 40 / 25%, default `75%`, the game's light-wound threshold), the rest of the fight uses your normal settings (pills and talismans resume unless switched off with their own toggles). A fight counts as easy when no foe is from a higher major realm and (total foe HP × total foe power) is at most 30% of yours, so a group counts as a group.
+- **Economy Mode (opt-in, off by default)**: Saves consumables in easy fights. In fights judged easy at the start (`Easy Fights`), or in every fight (`Always`), auto combat skips talismans, pills and arts with a lasting cost (lifespan, blood, soul or cultivation). Once HP falls to the lift line (`Lift at HP` in the panel: 75 / 55 / 40 / 25%, default `75%`, the game's light-wound threshold), the rest of the fight uses your normal settings (pills and talismans resume unless switched off with their own toggles). A fight counts as easy when no foe is from a higher major realm and (total foe HP × total foe power) is at most 30% of yours, so a group counts as a group. Foe puppets (0.16.1 puppet school) count as foes.
 - **Auto-Chat on Location Entry (opt-in, off by default)**: Automatically chats (`interaction.chat`, 0 days cost) once per month with all visible, non-hostile NPCs you haven't chatted with yet this month when entering a location (skips secluded or laid-up NPCs, and works independently of the combat AI `Enabled` toggle). Also adds a **Chat All Here Now** button in the `F8` panel when at a location or on the map.
 - **Runtime Config (`F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default), `AutoTame` (off by default), `Economy Mode` (off by default), and `Auto-Chat` (off by default) in-game; persisted to `mod/config.json` (customize `hotkey` there if desired, e.g. `"F8"`, `"Shift+F8"`, `"Ctrl+Shift+A"`). Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
 
@@ -41,9 +41,24 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 
 ---
 
-## Headless Battle Bench A/B Results (v0.5.0 on game `0.15.10`; earlier columns on `0.15.5`)
+## Headless Battle Bench A/B Results
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
+
+### Game `0.16.1` (v0.6.1, 14 schools)
+
+Same command and seeds (`--seeds 12 --seed-base 50000`). Game 0.16.1 adds the puppet school (`牵丝诀`, fought with its puppets) and rebalances stats and gear, so these numbers aren't comparable with the `0.15.10` table below. The brain settings are unchanged from v0.5.0. Economy Mode, Auto-Tame and Auto-Chat were off. Gains are aggregate: a few schools do worse in some suites (for example Earth in cross-school duels).
+
+| Suite | Setup | Vanilla | v0.6.1 | Paired wins (mod only / vanilla only) |
+|---|---|---|---|---|
+| **mirror** | 金丹5 vs same kit, 14 schools | Win 53.6%, HP 17.5% | Win **69.6%**, HP **23.1%** | 43 / 16 |
+| **cross** | 金丹5, all 182 school pairings (2,184 fights) | Win 48.9%, HP 22.1% | Win **61.6%**, HP **29.5%** | 452 / 175 |
+| **underdog** | 金丹5 vs 金丹6, same kit | Win 28.6%, HP 9.8% | Win **45.2%**, HP **16.1%** | 50 / 22 |
+| **swarm** | 金丹5 vs four 筑基8 of mixed schools | Win 26.8%, HP 10.9% | Win **37.5%**, HP **17.5%** | 37 / 19 |
+| **group3** | 金丹5 vs three 筑基8 | Win 100%, 13.9s | Win 100%, 13.8s | 0 / 0 |
+| **boss** | 金丹2 vs each of 4 chief beasts and a 金丹1 human chief, one at a time (840 fights) | Win 27.7%, 55.6s, HP 11.5% | Win **38.6%**, **51.1s**, HP **15.9%** | 123 / 32 |
+
+### Game `0.15.10` (v0.5.0; earlier columns on `0.15.5`)
 
 Results below use **12 seeds on seed base 50000** (`--seeds 12 --seed-base 50000`). Earlier versions were tuned against the default seeds (base 10001), which overstated their gains: v0.2.0 wins 75.3% of mirror duels on the default seeds but 65.4% on these fresh ones.
 
@@ -112,7 +127,7 @@ See [tools/workshop-uploader/README.md](tools/workshop-uploader/README.md) for S
 
 ## Future Iteration Opportunities
 
-Not in `v0.5.0`:
+Not yet implemented:
 1. **Per-School Custom Opener Rotations**: Hardcoded or learned optimal opening sequences for specific Dual-Root / Five-Phases builds.
 2. **Terrain & Wall Kiting**: Dynamic obstacle-aware kiting paths and choke-point positioning on rough terrain maps.
 3. **Companion / Spirit Beast Synergy**: Coordinating player debuffs/priming with allied beast/companion cooldowns.

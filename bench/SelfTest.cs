@@ -74,6 +74,35 @@ internal static partial class Program
             return (Math.Abs(multiplier - 9.0) <= 9.0 * 0.05,
                 FormattableString.Invariant($"{multiplier:F3}x the single-foe ratio (expected 9x within 5%)"));
         });
+        var puppetKit = kits.Single(k => k.Book.Class == "puppet");
+        var qiPuppeteer = new Lazy<CombatSetup>(() => Setup(Human(puppetKit, new Tier("炼气", 14))));
+        CombatSetup WithSummons(CombatSetup setup, Func<IReadOnlyList<UnitStart>, IEnumerable<UnitStart>> map) =>
+            setup with { Summons = setup.Summons.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<UnitStart>)map(kv.Value).ToList()) };
+        Check("foe puppets can make an easy fight not easy", () =>
+        {
+            var setup = qiPuppeteer.Value;
+            int puppets = setup.Summons.Values.Sum(list => list.Count);
+            double with = Economy.StrengthRatio(setup);
+            double without = Economy.StrengthRatio(setup with { Summons = new Dictionary<string, IReadOnlyList<UnitStart>>() });
+            return (puppets > 0 && double.IsFinite(with) && Economy.IsTrash(setup with { Summons = new Dictionary<string, IReadOnlyList<UnitStart>>() }) && !Economy.IsTrash(setup),
+                FormattableString.Invariant($"{puppets} puppet templates, ratio {with:F3} with them vs {without:F3} without"));
+        });
+        Check("foe puppet estimate ignores order, extras past the cap and allied puppets", () =>
+        {
+            var setup = qiPuppeteer.Value;
+            double baseline = Economy.StrengthRatio(setup);
+            double reversed = Economy.StrengthRatio(WithSummons(setup, list => list.Reverse()));
+            double extras = Economy.StrengthRatio(WithSummons(setup, list =>
+                list.Concat(Enumerable.Repeat(list.OrderBy(u => u.VitalityCap).First(), setup.SummonCapPerTeam))));
+            var playerStart = setup.Units.First(u => u.IsPlayer);
+            var allied = new Dictionary<string, IReadOnlyList<UnitStart>>(setup.Summons)
+            {
+                [playerStart.Id] = setup.Summons.Values.First().Select(u => u with { Team = playerStart.Team }).ToList()
+            };
+            double withAllied = Economy.StrengthRatio(setup with { Summons = allied });
+            bool same = Math.Abs(reversed - baseline) < 1e-9 && Math.Abs(extras - baseline) < 1e-9 && Math.Abs(withAllied - baseline) < 1e-9;
+            return (same, FormattableString.Invariant($"ratio {baseline:F3}; reversed {reversed:F3}, extra weak copies {extras:F3}, allied kit {withAllied:F3}"));
+        });
 
         var carry = new[] { "item.fireball_talisman", "item.lightning_talisman", "item.earth_shield_talisman" }
             .Concat(GoldenCorePills).ToArray();

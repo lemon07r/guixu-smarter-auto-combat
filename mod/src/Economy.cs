@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
@@ -93,6 +95,35 @@ internal static class Economy
             }
             foeHp += Hp(u);
             foePower += Power(u);
+        }
+        // Foe puppets join mid-fight from setup.Summons, at most SummonCapPerTeam alive per team. Which ones show up
+        // depends on the fight, so take the strongest possible lineup: the top `cap` HP and power per foe team.
+        var summonHp = new Dictionary<int, List<double>>();
+        var summonPower = new Dictionary<int, List<double>>();
+        foreach (var kit in setup.Summons.Values)
+        {
+            foreach (var u in kit)
+            {
+                if (u.Team == player.Team)
+                {
+                    continue;
+                }
+                if (u.RealmRank > player.RealmRank)
+                {
+                    return double.PositiveInfinity;
+                }
+                (summonHp.TryGetValue(u.Team, out var hp) ? hp : summonHp[u.Team] = new List<double>()).Add(Hp(u));
+                (summonPower.TryGetValue(u.Team, out var pw) ? pw : summonPower[u.Team] = new List<double>()).Add(Power(u));
+            }
+        }
+        int cap = Math.Max(0, setup.SummonCapPerTeam);
+        foreach (var hp in summonHp.Values)
+        {
+            foeHp += hp.OrderByDescending(v => v).Take(cap).Sum();
+        }
+        foreach (var pw in summonPower.Values)
+        {
+            foePower += pw.OrderByDescending(v => v).Take(cap).Sum();
         }
         double mine = Hp(player) * Power(player);
         return foeHp > 0.0 && mine > 0.0 ? foeHp * foePower / mine : double.PositiveInfinity;
