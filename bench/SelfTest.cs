@@ -75,12 +75,13 @@ internal static partial class Program
                 FormattableString.Invariant($"{multiplier:F3}x the single-foe ratio (expected 9x within 5%)"));
         });
         var puppetKit = kits.Single(k => k.Book.Class == "puppet");
-        var qiPuppeteer = new Lazy<CombatSetup>(() => Setup(Human(puppetKit, new Tier("炼气", 14))));
+        var qiPuppeteerSpec = Human(puppetKit, new Tier("炼气", 14));
+        var qiPuppeteer = new Lazy<CombatSetup>(() => Setup(qiPuppeteerSpec));
         CombatSetup WithSummons(CombatSetup setup, Func<IReadOnlyList<UnitStart>, IEnumerable<UnitStart>> map) =>
             setup with { Summons = setup.Summons.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<UnitStart>)map(kv.Value).ToList()) };
         Check("foe puppets can make an easy fight not easy", () =>
         {
-            var setup = qiPuppeteer.Value;
+            var setup = Setup(qiPuppeteerSpec, qiPuppeteerSpec);
             int puppets = setup.Summons.Values.Sum(list => list.Count);
             double with = Economy.StrengthRatio(setup);
             double without = Economy.StrengthRatio(setup with { Summons = new Dictionary<string, IReadOnlyList<UnitStart>>() });

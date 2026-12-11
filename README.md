@@ -1,6 +1,6 @@
-# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.16.1)
+# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.16.3)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.16.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.16.3`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
 
 ---
 
@@ -44,6 +44,19 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 ## Headless Battle Bench A/B Results
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
+
+### Game `0.16.3` (v0.6.2, 14 schools)
+
+Same command and seeds (`--seeds 12 --seed-base 50000`). Game 0.16.3 rebalanced puppets (`0.3×` Attack/Dao, `0.5×` HP, `0.3×` knockback) and capped lifesteal to post-shield HP damage. The brain settings are unchanged from v0.5.0. Economy Mode, Auto-Tame and Auto-Chat were off. Gains are aggregate: a few schools do worse in some suites (for example Earth in cross-school duels).
+
+| Suite | Setup | Vanilla | v0.6.2 | Paired wins (mod only / vanilla only) |
+|---|---|---|---|---|
+| **mirror** | 金丹5 vs same kit, 14 schools | Win 52.4%, HP 15.8% | Win **70.8%**, HP **24.1%** | 47 / 16 |
+| **cross** | 金丹5, all 182 school pairings (2,184 fights) | Win 48.9%, HP 22.0% | Win **62.9%**, HP **30.5%** | 496 / 190 |
+| **underdog** | 金丹5 vs 金丹6, same kit | Win 26.8%, HP 9.5% | Win **44.0%**, HP **15.8%** | 51 / 22 |
+| **swarm** | 金丹5 vs four 筑基8 of mixed schools | Win 26.8%, HP 9.3% | Win **33.3%**, HP **14.8%** | 27 / 16 |
+| **group3** | 金丹5 vs three 筑基8 | Win 99.4%, 14.3s | Win **100.0%**, **14.0s** | 1 / 0 |
+| **boss** | 金丹2 vs each of 4 chief beasts and a 金丹1 human chief, one at a time (840 fights) | Win 23.9%, 59.5s, HP 8.5% | Win **33.9%**, **54.1s**, HP **12.0%** | 112 / 28 |
 
 ### Game `0.16.1` (v0.6.1, 14 schools)
 

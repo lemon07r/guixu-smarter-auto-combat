@@ -248,7 +248,12 @@ internal static class AutoChat
         }
         if (screen is OrphanageScreen)
         {
-            return _orphBusy.GetValue(screen) is not true;
+            if (_orphBusy.GetValue(screen) is true)
+            {
+                return false;
+            }
+            string siteId = _orphSite.GetValue(screen) as string ?? string.Empty;
+            return string.Equals(siteId, world.PlayerLocationId, StringComparison.Ordinal);
         }
         if (screen is EastRidgeMapScreen)
         {
@@ -354,6 +359,7 @@ internal static class AutoChat
             InteractionTemplateDefinition? chat = context.Content.Interactions.FirstOrDefault(i => i.Id == ChatInteractionId);
             if (chat != null)
             {
+                var ui = GetUi(screen);
                 foreach (var target in targets)
                 {
                     if (!IsScreenAlive(screen) || (!isManual && !ModConfig.Current.AutoChat))
@@ -363,6 +369,7 @@ internal static class AutoChat
                     var world = context.GetActiveWorld();
                     if (world == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering
                         || !string.Equals(world.PlayerLocationId, siteId, StringComparison.Ordinal)
+                        || (ui != null && (ui.IsPanelOpen || ui.IsPopupOpen))
                         || context.World.IsBusy?.Invoke() == true
                         || context.World.GetPendingChoice() != null
                         || context.Combat.PendingBattle() != null)

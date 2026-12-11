@@ -8,12 +8,14 @@ using System.Runtime.CompilerServices;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
 using HarmonyLib;
+using Xgame.GodotPresentation.Screens;
 
 namespace SmarterAutoCombat;
 
 public static class SmartCombatPatches
 {
     private static readonly ConditionalWeakTable<CombatWorld, object> AutoStartedWorlds = new();
+    private static AccessTools.FieldRef<BattleScreen, bool>? _battleAutoEdge;
     private static bool _applied;
 
     public static void Apply(Harmony harmony)
@@ -50,6 +52,21 @@ public static class SmartCombatPatches
         {
             // Optional feature: a binding failure must not take down the rest of the mod.
             Console.WriteLine("GUIXU_SMARTER_AUTO_TAME_DISABLED: " + ex.Message);
+        }
+
+        try
+        {
+            var autoEdgeField = AccessTools.Field(typeof(BattleScreen), "_autoEdge");
+            var readyMethod = AccessTools.Method(typeof(BattleScreen), nameof(BattleScreen._Ready));
+            if (autoEdgeField != null && autoEdgeField.FieldType == typeof(bool) && readyMethod != null)
+            {
+                _battleAutoEdge = AccessTools.FieldRefAccess<BattleScreen, bool>("_autoEdge");
+                harmony.Patch(readyMethod, postfix: new HarmonyMethod(typeof(SmartCombatPatches), nameof(BattleScreenReadyPostfix)));
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_BATTLE_UI_SKIPPED: " + ex.Message);
         }
 
         _applied = true;
@@ -132,9 +149,22 @@ public static class SmartCombatPatches
         }
     }
 
+    private static void BattleScreenReadyPostfix(BattleScreen __instance)
+    {
+        if (!ModConfig.Current.Enabled || !ModConfig.Current.AutoStartInBattle || _battleAutoEdge == null)
+        {
+            return;
+        }
+        _battleAutoEdge(__instance) = true;
+    }
+
     private static void CombatWorldAdvancePrefix(CombatWorld __instance, ref CombatCommand playerCommand)
     {
         if (!ModConfig.Current.Enabled || !ModConfig.Current.AutoStartInBattle)
+        {
+            return;
+        }
+        if (__instance.Paused || __instance.Waiting != null || __instance.Status != CombatStatus.Running)
         {
             return;
         }

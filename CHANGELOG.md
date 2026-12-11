@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.2 (game 0.16.3)
+
+- Targets game 0.16.3 (bugbeta branch). Built and checked against 0.16.3: all hooks bind, all 16 self-tests pass, and the 14-school bench passes.
+- **Auto-Start in Battle HUD sync**: also sets `BattleScreen._autoEdge` on battle start so the HUD Auto button reflects active auto-combat (`接手` / jade) and a single press takes manual control. Also prevents the one-shot auto-start from being consumed while `CombatWorld` is paused or waiting.
+- **Hotkey focus guard**: plain custom hotkeys (without `Ctrl`/`Alt`) no longer trigger while typing in a `LineEdit` or `TextEdit`.
+- **Auto-Chat safety**: verifies `OrphanageScreen` site matches `PlayerLocationId` and pauses the chat loop if a panel or popup opens mid-run.
+- **Reliability cleanup**: pruned 46 unused reflection bindings from `StageAccess` to reduce breakage risk on future game updates, and added `GUIXU_GAME_BIN` / Windows fallback to `SmarterAutoBench --verify-loader`.
+
 ## v0.6.1 (game 0.16.1)
 
 - Targets game 0.16.1 (bugbeta branch). Built and checked against 0.16.1: all hooks bind, the self-test passes, and the bench covers 14 schools, including the new puppet school.

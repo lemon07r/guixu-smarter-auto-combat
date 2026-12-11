@@ -3,9 +3,9 @@
   "name": "智能自动战斗（含自动收服）",
   "nameEn": "Smarter Auto Combat (+ Auto-Tame)",
   "author": "lemon07r",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "增强玩家端原生自动战斗 AI（适配全 14 流派），并可选自动收服妖兽、节约模式与进地点自动闲谈（按 F8 打开设置面板，可在 config.json 自定义快捷键）。仅作用于玩家，不增强敌方 AI、不改动技能数值、保留手动操作。\n\nEnhances the native auto-combat AI for the player only, across all 14 schools, and can optionally tame beasts, save consumables in easy fights, and auto-chat with NPCs on location entry: tighter target lead, faster opening and opponent-aware positioning, charge/beam/beat tuning with beat fill, and dash-evade. Optional Economy Mode saves talismans, pills and costly arts in easy fights. Optional Auto-Chat chats once per month with visible non-hostile NPCs when entering a location. Press F8 to configure (customizable in config.json).\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
-  "gameVersion": "0.16.1",
+  "gameVersion": "0.16.3",
   "dependencies": [],
   "workshopId": "3850344539"
 }

@@ -473,7 +473,11 @@ internal static partial class Program
             return 1;
         }
         var mod = new InstalledMod(manifest, modDir);
-        var gameBin = Path.Combine(gameDir, "data_Xgame_linuxbsd_x86_64");
+        string? envBin = Environment.GetEnvironmentVariable("GUIXU_GAME_BIN");
+        string linuxBin = Path.Combine(gameDir, "data_Xgame_linuxbsd_x86_64");
+        string winBin = Path.Combine(gameDir, "data_Xgame_windows_x86_64");
+        string gameBin = !string.IsNullOrEmpty(envBin) ? envBin
+            : File.Exists(Path.Combine(linuxBin, "Xgame.dll")) ? linuxBin : winBin;
         var alc = new AssemblyLoadContext("ModVerify", isCollectible: true);
         var res = ModCode.Load(new[] { mod }, alc, gameFolder: gameBin);
         if (res.Problems.Count > 0)
