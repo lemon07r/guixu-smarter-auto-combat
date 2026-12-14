@@ -11,6 +11,8 @@ internal static class SmarterAutoPanel
     private static PanelContainer? _panel;
     private static VBoxContainer? _body;
     private static GameBootstrap? _host;
+    private static AutoGifts.GiftBatchResult? _lastGiftResult;
+    private static bool _sellArmed;
 
     public static void Toggle(GameBootstrap host)
     {
@@ -23,8 +25,12 @@ internal static class SmarterAutoPanel
         if (_panel.Visible)
         {
             _panel.Visible = false;
+            _sellArmed = false;
+            _lastGiftResult = null;
             return;
         }
+        _sellArmed = false;
+        _lastGiftResult = null;
         Rebuild();
         _panel.Visible = true;
     }
@@ -97,7 +103,7 @@ internal static class SmarterAutoPanel
         header.AddThemeConstantOverride("separation", 12);
         _body.AddChild(header);
 
-        var title = MakeLabel("Smarter Auto Combat & Auto-Chat / 智能自动战斗与自动闲谈", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        var title = MakeLabel("Smarter Auto Combat, Chat & Gifts / 智能自动战斗·闲谈·收礼", UiType.Tier.Title, InkSkin.Rooms.Gold);
         UiType.Wrap(title);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;
@@ -175,6 +181,126 @@ internal static class SmarterAutoPanel
         _body.AddChild(MakeLabel("Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI).",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
+        if (AutoGifts.CanRunNow(_host) && AutoGifts.TrySummarize(_host) is { } giftSummary)
+        {
+            _body.AddChild(new HSeparator());
+            long totalSellStones = giftSummary.TotalCollectibleStonesOnSell;
+            string summaryLine = UiText.English
+                ? $"Comms Gifts: {giftSummary.TotalCount} pending ({giftSummary.ItemGiftCount} item, {giftSummary.StoneGiftCount} stone) · Bag: {giftSummary.BagUsed}/{giftSummary.BagCapacity}"
+                : $"传音赠礼：待收 {giftSummary.TotalCount} 份（物品 {giftSummary.ItemGiftCount}、灵石 {giftSummary.StoneGiftCount}）· 行囊：{giftSummary.BagUsed}/{giftSummary.BagCapacity}";
+            if (totalSellStones > 0)
+            {
+                summaryLine += UiText.English
+                    ? $" · Est. Sell: ~{totalSellStones:N0}"
+                    : $" · 折现约 {totalSellStones:N0} 灵石";
+            }
+            _body.AddChild(MakeLabel(summaryLine, UiType.Tier.Body, InkSkin.Rooms.Gold));
+
+            var giftRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            giftRow.AddThemeConstantOverride("separation", 10);
+            _body.AddChild(giftRow);
+
+            bool hasPending = giftSummary.TotalCount > 0;
+            var acceptAllBtn = new Button
+            {
+                Text = UiText.English
+                    ? $"Accept All Gifts ({giftSummary.TotalCount})"
+                    : $"一键收礼 ({giftSummary.TotalCount})",
+                Disabled = !hasPending,
+                FocusMode = Control.FocusModeEnum.None,
+                CustomMinimumSize = new Vector2(0f, 58f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                ClipText = true
+            };
+            UiType.Apply(acceptAllBtn, UiType.Tier.Action);
+            if (hasPending)
+            {
+                InkSkin.Golden(acceptAllBtn);
+            }
+            else
+            {
+                InkSkin.VenueButton(acceptAllBtn);
+            }
+            acceptAllBtn.Pressed += () =>
+            {
+                _sellArmed = false;
+                if (_host != null)
+                {
+                    _lastGiftResult = AutoGifts.RunAcceptAll(_host);
+                }
+                Callable.From(Rebuild).CallDeferred();
+            };
+            giftRow.AddChild(acceptAllBtn);
+
+            bool hasSellable = giftSummary.SellableItemCount > 0 || giftSummary.StoneGiftCount > 0;
+            if (!hasSellable)
+            {
+                _sellArmed = false;
+            }
+            string sellText;
+            if (_sellArmed)
+            {
+                sellText = UiText.English
+                    ? $"Confirm Sell ({giftSummary.SellableItemCount}) ~{totalSellStones:N0}?"
+                    : $"确认出售 ({giftSummary.SellableItemCount}) ~{totalSellStones:N0} 灵石？";
+            }
+            else
+            {
+                sellText = UiText.English
+                    ? (hasSellable ? $"Sell All Gifts (~{totalSellStones:N0})" : "Sell All Gifts (0)")
+                    : (hasSellable ? $"一键出售 (~{totalSellStones:N0} 灵石)" : "一键出售 (0)");
+            }
+            var sellAllBtn = new Button
+            {
+                Text = sellText,
+                Disabled = !hasSellable,
+                FocusMode = Control.FocusModeEnum.None,
+                CustomMinimumSize = new Vector2(0f, 58f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                ClipText = true
+            };
+            UiType.Apply(sellAllBtn, UiType.Tier.Action);
+            InkSkin.VenueButton(sellAllBtn);
+            if (_sellArmed)
+            {
+                sellAllBtn.AddThemeColorOverride("font_color", InkSkin.Rooms.Warning);
+            }
+            sellAllBtn.Pressed += () =>
+            {
+                if (!_sellArmed)
+                {
+                    _sellArmed = true;
+                    Callable.From(Rebuild).CallDeferred();
+                    return;
+                }
+                _sellArmed = false;
+                if (_host != null)
+                {
+                    _lastGiftResult = AutoGifts.RunSellAll(_host);
+                }
+                Callable.From(Rebuild).CallDeferred();
+            };
+            giftRow.AddChild(sellAllBtn);
+
+            if (_lastGiftResult is { } giftResult)
+            {
+                bool isWarning = giftResult.HasOverflow || giftResult.SkippedUnsellableCount > 0;
+                var banner = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                banner.AddThemeStyleboxOverride("panel", AutoGifts.MakeBannerStyle(isWarning));
+                var bannerLabel = MakeLabel(
+                    AutoGifts.FormatResultSummary(giftResult),
+                    UiType.Tier.Caption,
+                    isWarning ? InkSkin.Rooms.Warning : InkSkin.Rooms.Gold);
+                banner.AddChild(bannerLabel);
+                _body.AddChild(banner);
+            }
+
+            _body.AddChild(MakeLabel(
+                "Comms Gifts: Accept All takes gifts until your bag is full and leaves overflow pending; Sell All sells sellable gifts directly at your normal market sell rate (requires 2 clicks) and skips unsellable items.",
+                UiType.Tier.Caption,
+                InkSkin.Rooms.Muted));
+        }
+
         _body.AddChild(new HSeparator());
         _body.AddChild(MakeLabel($"{SmarterAutoMod.HotkeyDisplay}: Toggle panel (edit hotkey in config.json). Manual combat & HUD Auto work as vanilla.",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
@@ -210,6 +336,7 @@ internal static class SmarterAutoPanel
         }
         btn.Pressed += () =>
         {
+            _sellArmed = false;
             onPress();
             ModConfig.Save();
             Callable.From(Rebuild).CallDeferred();

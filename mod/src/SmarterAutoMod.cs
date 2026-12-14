@@ -15,6 +15,8 @@ public static class SmarterAutoMod
     private static string? _cachedHotkeySpec;
     private static HotkeyBinding _cachedHotkey = DefaultHotkey;
 
+    internal static GameBootstrap? Host { get; private set; }
+
     public static string HotkeyDisplay => GetActiveHotkey().Display;
 
     [ModInitializer]
@@ -44,6 +46,15 @@ public static class SmarterAutoMod
         catch (Exception ex)
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CHAT_DISABLED: " + ex.Message);
+        }
+
+        try
+        {
+            AutoGifts.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_GIFTS_DISABLED: " + ex.Message);
         }
 
         Console.WriteLine("GUIXU_SMARTER_AUTO_READY: " + context.ModId);
@@ -137,6 +148,7 @@ public static class SmarterAutoMod
     {
         try
         {
+            Host = __instance;
             var hk = GetActiveHotkey();
             if (!hk.Ctrl && !hk.Alt && __instance.GetViewport()?.GuiGetFocusOwner() is LineEdit or TextEdit)
             {

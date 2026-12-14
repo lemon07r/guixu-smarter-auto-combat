@@ -4,7 +4,9 @@ using Guixu.Stage.Contracts;
 using SmarterAutoCombat;
 using Xgame.Application.Combat;
 using Xgame.Application.Contracts;
+using Xgame.Application.Items;
 using Xgame.Application.Society;
+using Xgame.Application.World;
 using Xgame.Domain.Characters;
 using Xgame.Domain.Content;
 using Xgame.Domain.Maps;
@@ -190,7 +192,11 @@ internal static partial class Program
         Check("AutoChat reflection binding", () => AutoChat.EnsureBound()
             ? (true, "AutoChat reflection members bound") : (false, "AutoChat.EnsureBound returned false"));
 
+        Check("AutoGifts reflection binding", () => AutoGifts.EnsureBound()
+            ? (true, "AutoGifts reflection members bound") : (false, "AutoGifts.EnsureBound returned false"));
+
         RunAutoChatSelfTests(catalog, Check);
+        RunAutoGiftsSelfTests(catalog, Check);
 
         return failures == 0 ? 0 : 1;
     }
@@ -293,6 +299,168 @@ internal static partial class Program
             var whenWrongSite = AutoChat.FindEligibleTargets(world, catalog, interactions, relations, kinds, otherSiteId);
             bool ok = whenHovering.Count == 0 && whenWrongSite.Count == 0;
             return (ok, $"hovering={whenHovering.Count}, wrongSite={whenWrongSite.Count}");
+        });
+    }
+
+    private static void RunAutoGiftsSelfTests(IContentCatalog catalog, Action<string, Func<(bool Passed, string Reason)>> check)
+    {
+        const string siteId = "test.site";
+        var now = WorldDate.Initial;
+
+        static WorldCharacter MakePerson(string id, string name, string loc)
+        {
+            var look = new LookRecord
+            {
+                Base = "human_male",
+                Race = "human",
+                Choice = new Dictionary<string, string?>(),
+                Colors = new Dictionary<string, string?>(),
+                Shape = new Dictionary<string, int>(),
+                SkinTraits = new Dictionary<string, string?>(),
+                HairMirror = false,
+                EyeMirror = false,
+                BrowMirror = false,
+                MarkStyles = new Dictionary<string, JsonElement>(),
+                Extra = new Dictionary<string, JsonElement>()
+            };
+            var profile = new CharacterProfile(
+                name, "男", look,
+                Array.Empty<string>(), Array.Empty<string>(),
+                new Dictionary<string, int>(), new Dictionary<string, double>(),
+                "method.basic");
+            return new WorldCharacter(id, profile, 20, "origin.test", "balanced", "炼气", 3, 0, loc, "group.test", "散修");
+        }
+
+        static bool IsSellableDef(ItemDefinition d) =>
+            !d.IsBound
+            && MarketRules.IsShopTradeable(d)
+            && d.BaseValueStones > 0
+            && d.Equipment == null
+            && d.Container == null
+            && !string.Equals(d.Id, "item.identity_token", StringComparison.Ordinal);
+
+        ItemDefinition herbA = catalog.Items.All.First(d => d.Category == "herb" && IsSellableDef(d));
+        ItemDefinition distinctSellable = catalog.Items.All.First(d => d.Id != herbA.Id && IsSellableDef(d));
+        ItemDefinition unsellable = catalog.Items.All.First(d =>
+            d.Equipment == null
+            && d.Container == null
+            && !string.Equals(d.Id, "item.identity_token", StringComparison.Ordinal)
+            && (d.IsBound || !MarketRules.IsShopTradeable(d) || d.BaseValueStones <= 0));
+        ItemDefinition[] fillers = catalog.Items.All
+            .Where(d => d.Id != herbA.Id && d.Id != distinctSellable.Id && d.Id != unsellable.Id
+                && d.Equipment == null && d.Container == null
+                && !string.Equals(d.Id, "item.identity_token", StringComparison.Ordinal))
+            .Take(6)
+            .ToArray();
+
+        var sender = MakePerson("npc.sender", "Sender", siteId);
+        var blocked = MakePerson("npc.blocked", "Blocked", siteId);
+        var playerBase = MakePerson("player", "Player", siteId);
+        var bag5 = playerBase;
+        for (int i = 0; i < 5; i++)
+        {
+            bag5 = ItemOperations.Grant(bag5, fillers[i].Id, 1);
+        }
+
+        WorldSnapshot BuildWorld(WorldCharacter p, IReadOnlyList<PlayerLetter> letters, IReadOnlyList<string>? blockedIds = null) =>
+            new WorldSnapshot(
+                156, catalog.ContentVersion, Guid.NewGuid(), DateTimeOffset.UtcNow,
+                "scenario.test", "country.test", new[] { "county.test" }, "county.test",
+                p.PersonId, now, 12345, new[] { p, sender, blocked }, Array.Empty<WorldRelation>(),
+                new Dictionary<string, int>(), Array.Empty<WorldMessage>(),
+                Letters: letters,
+                Comms: blockedIds == null ? null : new CommsState(Blocked: blockedIds));
+
+        check("AutoGifts AcceptAll handles bag overflow and recovery", () =>
+        {
+            int startUsed = EquipmentRules.UsedCarrySlotsNow(bag5, catalog.Items);
+            int cap = EquipmentRules.CarryCapacity(bag5, catalog.Items, catalog.Effects, catalog.Engravings);
+            if (startUsed != 5 || cap != 6)
+            {
+                return (false, $"unexpected starting bag {startUsed}/{cap} (expected 5/6)");
+            }
+
+            var letters = new[]
+            {
+                new PlayerLetter("gift.1", "gift", sender.PersonId, now, "craft:made", Gift: new ItemStack(herbA.Id, 1)),
+                new PlayerLetter("gift.2", "gift", sender.PersonId, now.AdvanceDays(1), "craft:made", Gift: new ItemStack(herbA.Id, 1)),
+                new PlayerLetter("gift.3", "gift", sender.PersonId, now.AdvanceDays(2), "craft:made", Gift: new ItemStack(distinctSellable.Id, 1)),
+                new PlayerLetter("gift.4", "repay", sender.PersonId, now.AdvanceDays(3), "repay", GiftStones: 150),
+                new PlayerLetter("gift.5", "gift", blocked.PersonId, now.AdvanceDays(4), "craft:made", Gift: new ItemStack(distinctSellable.Id, 1))
+            };
+            var world = BuildWorld(bag5, letters, new[] { blocked.PersonId });
+            var relations = RelationLedger.FromSnapshot(world.Relations, world.Favours);
+            var messages = new MessageLedger(new MessagePropagationService());
+            var outcomes = new InteractionOutcomeService(catalog);
+
+            var r1 = AutoGifts.AcceptAll(world, catalog, relations, messages, outcomes);
+            bool phase1 = r1.AcceptedItemCount == 2
+                && r1.AcceptedStoneGiftCount == 1
+                && r1.StonesGained == 150
+                && r1.OverflowCount == 1
+                && r1.BagUsed == 6 && r1.BagCapacity == 6
+                && r1.RemainingPendingCount == 1
+                && r1.World.LetterList.Single(l => l.Id == "gift.3").Reply == null
+                && r1.World.LetterList.Single(l => l.Id == "gift.1").Reply == GiftLetterService.Taken
+                && r1.World.LetterList.Single(l => l.Id == "gift.2").Reply == GiftLetterService.Taken
+                && r1.World.LetterList.Single(l => l.Id == "gift.4").Reply == GiftLetterService.Taken
+                && r1.World.LetterList.Single(l => l.Id == "gift.5").Reply == null;
+
+            var freedPlayer = ItemOperations.Remove(r1.World.PlayerCharacter, fillers[0].Id, 1).Person;
+            var worldFreed = BuildWorld(freedPlayer, r1.World.LetterList, new[] { blocked.PersonId });
+            var r2 = AutoGifts.AcceptAll(worldFreed, catalog, relations, messages, outcomes);
+            bool phase2 = r2.AcceptedItemCount == 1
+                && r2.OverflowCount == 0
+                && r2.RemainingPendingCount == 0
+                && r2.World.LetterList.Single(l => l.Id == "gift.3").Reply == GiftLetterService.Taken;
+
+            return (phase1 && phase2,
+                $"p1(acc={r1.AcceptedItemCount},stone={r1.AcceptedStoneGiftCount},ovf={r1.OverflowCount},bag={r1.BagUsed}/{r1.BagCapacity}), p2(acc={r2.AcceptedItemCount},rem={r2.RemainingPendingCount})");
+        });
+
+        check("AutoGifts SellAll sells at market rate on full bag and skips unsellable", () =>
+        {
+            var bag6 = ItemOperations.Grant(bag5, fillers[5].Id, 1);
+            int startUsed = EquipmentRules.UsedCarrySlotsNow(bag6, catalog.Items);
+            int cap = EquipmentRules.CarryCapacity(bag6, catalog.Items, catalog.Effects, catalog.Engravings);
+            if (startUsed != 6 || cap != 6)
+            {
+                return (false, $"unexpected full bag {startUsed}/{cap} (expected 6/6)");
+            }
+
+            var letters = new[]
+            {
+                new PlayerLetter("sell.1", "gift", sender.PersonId, now, "craft:made", Gift: new ItemStack(herbA.Id, 2)),
+                new PlayerLetter("sell.2", "repay", sender.PersonId, now.AdvanceDays(1), "repay", GiftStones: 80),
+                new PlayerLetter("sell.3", "gift", sender.PersonId, now.AdvanceDays(2), "craft:made", Gift: new ItemStack(unsellable.Id, 1))
+            };
+            var world = BuildWorld(bag6, letters);
+            var summary = AutoGifts.SummarizePending(world, catalog);
+            long marketQuote = new MarketService(catalog).QuoteTotal(world, playerBase.PersonId, herbA.Id, 2, slotId: "");
+
+            var relations = RelationLedger.FromSnapshot(world.Relations, world.Favours);
+            var messages = new MessageLedger(new MessagePropagationService());
+            var outcomes = new InteractionOutcomeService(catalog);
+            var res = AutoGifts.SellAll(world, catalog, relations, messages, outcomes);
+
+            long expectedTotal = marketQuote + 80;
+            bool ok = summary.TotalCount == 3
+                && summary.SellableItemCount == 1
+                && summary.StoneGiftCount == 1
+                && summary.UnsellableItemCount == 1
+                && summary.EstimatedSellStones == marketQuote
+                && res.SoldItemCount == 1
+                && res.AcceptedStoneGiftCount == 1
+                && res.SkippedUnsellableCount == 1
+                && res.StonesGained == expectedTotal
+                && res.World.PlayerCharacter.SpiritStones == bag6.SpiritStones + expectedTotal
+                && res.BagUsed == 6 && res.BagCapacity == 6
+                && res.World.LetterList.Single(l => l.Id == "sell.1").Reply == GiftLetterService.Taken
+                && res.World.LetterList.Single(l => l.Id == "sell.2").Reply == GiftLetterService.Taken
+                && GiftLetterService.IsPending(res.World.LetterList.Single(l => l.Id == "sell.3"));
+
+            return (ok,
+                $"summary(est={summary.EstimatedSellStones},quote={marketQuote}), sold={res.SoldItemCount}, stone={res.AcceptedStoneGiftCount}, skip={res.SkippedUnsellableCount}, gained={res.StonesGained}");
         });
     }
 }

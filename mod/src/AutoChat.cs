@@ -443,6 +443,22 @@ internal static class AutoChat
         _ => null
     };
 
+    internal static void RefreshScreenAndShowNotice(GameBootstrap host, string notice)
+    {
+        if (host == null || !EnsureBound())
+        {
+            return;
+        }
+        var router = _bootstrapRouter.GetValue(host) as ScreenRouter;
+        var screen = router == null ? null : _routerCurrentScreen.GetValue(router) as ScreenController;
+        var context = router == null ? null : _routerContext.GetValue(router) as ScreenContext;
+        if (screen == null || context == null || !IsScreenAlive(screen))
+        {
+            return;
+        }
+        RefreshScreenAndNotice(screen, context, notice);
+    }
+
     private static void RefreshScreenAndNotice(ScreenController screen, ScreenContext context, string notice)
     {
         switch (screen)

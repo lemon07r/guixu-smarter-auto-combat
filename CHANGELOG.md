@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.4 (game 1.0.1)
+
+- **Comms Talisman Gifts — Accept All & Sell All**: Added **Accept All** (`一键收礼`) and **Sell All** (`一键出售`) buttons directly inside the Comms Talisman (`CommsPanel`) and in the `F8` settings panel.
+  - **Accept All**: Collects all pending gifts that fit in your bag (continuing past full-bag items so Spirit Stone gifts and stackable/zero-slot items still get collected), leaves overflowing gifts pending, and shows an overflow warning with remaining count and `used/cap` bag slots.
+  - **Sell All**: Two-click confirmed batch sell of uncollected sellable gifts at the player's normal market sell rate (`MarketRules`) without requiring bag space, while collecting Spirit Stone gifts and skipping unsellable/bound items.
+- **Display Name Update**: Renamed display title to **Smarter Auto Combat, Chat & Gifts / 智能自动战斗·闲谈·收礼** (mod ID `smarter.auto_combat` unchanged).
+
 ## v0.6.3 (game 1.0.1)
 
 - Targets game **V1.0.1**. Built and checked against V1.0.1: all hooks bind, all 17 self-tests pass (`problems: 0`).
