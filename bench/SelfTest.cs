@@ -122,24 +122,32 @@ internal static partial class Program
         var trashSlots = MakeMatchup("self-test", Human(kit, foundation, carry), qi).Slots;
         var pillSlots = MakeMatchup("self-test", Human(kit, foundation, GoldenCorePills), player).Slots;
         var cfg = ModConfig.Current;
-        var saved = (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.EconomyLiftHpPct);
+        var saved = (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.ManaEconomyMode, cfg.EconomyLiftHpPct);
         try
         {
             cfg.Enabled = true;
             cfg.UsePills = true;
             cfg.UseTalismans = true;
             cfg.AllowAutoFlee = false;
+            cfg.EconomyMode = Economy.Off;
+            cfg.ManaEconomyMode = Economy.Off;
             cfg.EconomyLiftHpPct = 0;
 
-            (int Talismans, int Pills) RunFights(string mode, BattleBenchSlot[] slots)
+            (int Talismans, int Pills, int ManaCasts, int MinFocus, int FocusCap, int Wins) RunFights(
+                string consumableMode, string manaMode, BattleBenchSlot[] slots, int seedCount = SelfTestSeedCount)
             {
-                cfg.EconomyMode = mode;
-                int talismans = 0, pills = 0;
-                for (long seed = SelfTestSeed; seed < SelfTestSeed + SelfTestSeedCount; seed++)
+                cfg.EconomyMode = consumableMode;
+                cfg.ManaEconomyMode = manaMode;
+                int talismans = 0, pills = 0, manaCasts = 0, minFocus = int.MaxValue, focusCap = 0, wins = 0;
+                for (long seed = SelfTestSeed; seed < SelfTestSeed + seedCount; seed++)
                 {
                     var fight = BattleBench.Begin(slots, BattleBenchMode.Spar, catalog, seed);
                     var session = fight.Session;
                     string playerId = session.PlayerId ?? throw new InvalidOperationException("Missing player in spar setup.");
+                    var manaSkills = session.Setup.Skills.Values
+                        .Where(s => Economy.FocusCost(s) > 0)
+                        .Select(s => s.Id)
+                        .ToHashSet(StringComparer.Ordinal);
                     // Run like CombatSession.RunToEnd, but count raw casts before the session discards them.
                     while (!session.Ended)
                     {
@@ -154,39 +162,152 @@ internal static partial class Program
                             events = session.RunUntilAsked();
                         }
 
-                        talismans += events.Count(e => e.Kind == CombatEventKind.Cast && e.Source == playerId &&
-                            e.Skill?.Contains("talisman", StringComparison.Ordinal) == true);
+                        foreach (var e in events)
+                        {
+                            if (e.Kind != CombatEventKind.Cast || e.Source != playerId || e.Skill == null)
+                            {
+                                continue;
+                            }
+                            if (e.Skill.Contains("talisman", StringComparison.Ordinal))
+                            {
+                                talismans++;
+                            }
+                            if (manaSkills.Contains(e.Skill))
+                            {
+                                manaCasts++;
+                            }
+                        }
                     }
-                    pills += session.Snapshot.Units.Single(u => u.Id == playerId).PillsTaken;
+                    var playerView = session.Snapshot.Units.Single(u => u.Id == playerId);
+                    pills += playerView.PillsTaken;
+                    minFocus = Math.Min(minFocus, playerView.Focus);
+                    focusCap = Math.Max(focusCap, playerView.FocusCap);
+                    if (session.Snapshot.ResultTeam == playerView.Team)
+                    {
+                        wins++;
+                    }
                 }
-                return (talismans, pills);
+                return (talismans, pills, manaCasts, minFocus == int.MaxValue ? 0 : minFocus, focusCap, wins);
             }
 
             Check("economy off uses talismans", () =>
             {
-                var (talismans, pills) = RunFights(Economy.Off, trashSlots);
-                return (talismans > 0, $"{talismans} talisman casts, {pills} pills across {SelfTestSeedCount} seeds");
+                var r = RunFights(Economy.Off, Economy.Off, trashSlots);
+                return (r.Talismans > 0, $"{r.Talismans} talisman casts, {r.Pills} pills across {SelfTestSeedCount} seeds");
             });
             Check("trash economy saves consumables", () =>
             {
-                var (talismans, pills) = RunFights(Economy.Trash, trashSlots);
-                return (talismans == 0 && pills == 0,
-                    $"{talismans} talisman casts, {pills} pills across {SelfTestSeedCount} seeds");
+                var r = RunFights(Economy.Trash, Economy.Off, trashSlots);
+                return (r.Talismans == 0 && r.Pills == 0,
+                    $"{r.Talismans} talisman casts, {r.Pills} pills across {SelfTestSeedCount} seeds");
             });
             Check("economy off uses pills in a mirror", () =>
             {
-                var (_, pills) = RunFights(Economy.Off, pillSlots);
-                return (pills > 0, $"{pills} pills across {SelfTestSeedCount} seeds");
+                var r = RunFights(Economy.Off, Economy.Off, pillSlots);
+                return (r.Pills > 0, $"{r.Pills} pills across {SelfTestSeedCount} seeds");
             });
             Check("always economy suppresses pills in a mirror", () =>
             {
-                var (_, pills) = RunFights(Economy.Always, pillSlots);
-                return (pills == 0, $"{pills} pills across {SelfTestSeedCount} seeds");
+                var r = RunFights(Economy.Always, Economy.Off, pillSlots);
+                return (r.Pills == 0, $"{r.Pills} pills across {SelfTestSeedCount} seeds");
+            });
+
+            Check("mana economy off spends mana on trash", () =>
+            {
+                var r = RunFights(Economy.Off, Economy.Off, trashSlots);
+                return (r.ManaCasts > 0 && r.MinFocus < r.FocusCap,
+                    $"{r.ManaCasts} mana casts, min focus {r.MinFocus}/{r.FocusCap}");
+            });
+            Check("mana trash economy saves all mana on fire trash", () =>
+            {
+                var r = RunFights(Economy.Off, Economy.Trash, trashSlots);
+                return (r.ManaCasts == 0 && r.MinFocus == r.FocusCap && r.Wins == SelfTestSeedCount,
+                    $"{r.ManaCasts} mana casts, min focus {r.MinFocus}/{r.FocusCap}, wins {r.Wins}/{SelfTestSeedCount}");
+            });
+            Check("mana trash economy does not deadlock sword beat gate", () =>
+            {
+                var swordKit = kits.Single(k => k.Book.Class == "sword");
+                var swordTrash = MakeMatchup("self-test-sword", Human(swordKit, foundation), qi).Slots;
+                var r = RunFights(Economy.Off, Economy.Trash, swordTrash, 4);
+                return (r.ManaCasts == 0 && r.MinFocus == r.FocusCap && r.Wins == 4,
+                    $"{r.ManaCasts} mana casts, min focus {r.MinFocus}/{r.FocusCap}, wins {r.Wins}/4");
+            });
+            Check("mana trash economy suppresses light beam mana drain", () =>
+            {
+                var lightKit = kits.Single(k => k.Book.Class == "light");
+                var lightTrash = MakeMatchup("self-test-light", Human(lightKit, foundation), qi).Slots;
+                var r = RunFights(Economy.Off, Economy.Trash, lightTrash, 4);
+                return (r.ManaCasts == 0 && r.MinFocus == r.FocusCap && r.Wins == 4,
+                    $"{r.ManaCasts} mana casts, min focus {r.MinFocus}/{r.FocusCap}, wins {r.Wins}/4");
+            });
+            Check("mana trash economy wins across all 14 schools", () =>
+            {
+                int totalWins = 0, totalFights = 0, unexpectedMana = 0;
+                foreach (var k in kits)
+                {
+                    var slots = MakeMatchup($"self-test-{k.Book.Class}", Human(k, foundation), qi).Slots;
+                    var r = RunFights(Economy.Off, Economy.Trash, slots, 2);
+                    totalWins += r.Wins;
+                    totalFights += 2;
+                    unexpectedMana += r.ManaCasts;
+                }
+                return (totalWins == totalFights && unexpectedMana == 0,
+                    $"{totalWins}/{totalFights} wins across {kits.Count} schools, {unexpectedMana} mana casts");
+            });
+            Check("mana trash leaves mirror mana on while mana always blocks mana and keeps HP pills", () =>
+            {
+                var rTrash = RunFights(Economy.Off, Economy.Trash, pillSlots);
+                var rAlways = RunFights(Economy.Off, Economy.Always, pillSlots);
+                return (rTrash.ManaCasts > 0 && rAlways.ManaCasts == 0 && rAlways.MinFocus == rAlways.FocusCap && rAlways.Pills > 0,
+                    $"trash manaCasts={rTrash.ManaCasts}; always manaCasts={rAlways.ManaCasts}, focus={rAlways.MinFocus}/{rAlways.FocusCap}, hpPills={rAlways.Pills}");
+            });
+            Check("mana always lifts at HP threshold and resumes mana skills", () =>
+            {
+                cfg.EconomyLiftHpPct = 75;
+                var r = RunFights(Economy.Off, Economy.Always, pillSlots);
+                cfg.EconomyLiftHpPct = 0;
+                return (r.ManaCasts > 0, $"{r.ManaCasts} mana casts after lift at 75% HP");
+            });
+            Check("mana economy auto-ignores when player has no 0-mana attack", () =>
+            {
+                cfg.EconomyMode = Economy.Off;
+                cfg.ManaEconomyMode = Economy.Always;
+                cfg.EconomyLiftHpPct = 0;
+                var baseSetup = BattleBench.Begin(pillSlots, BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
+                var manaOnlyIds = baseSetup.Skills.Values
+                    .Where(s => Economy.FocusCost(s) > 0 && s.Damage > 0.0)
+                    .Select(s => s.Id)
+                    .ToList();
+                var playerId = baseSetup.Units.First(u => u.IsPlayer).Id;
+                var modifiedUnits = baseSetup.Units.Select(u => !u.IsPlayer ? u : u with
+                {
+                    Spec = new UnitSpec
+                    {
+                        Id = u.Spec.Id,
+                        Actor = u.Spec.Actor,
+                        Height = u.Spec.Height,
+                        Speed = u.Spec.Speed,
+                        Hover = u.Spec.Hover,
+                        Skills = manaOnlyIds,
+                        Behavior = u.Spec.Behavior,
+                        Pounce = u.Spec.Pounce
+                    }
+                }).ToArray();
+                var world = new CombatWorld(baseSetup with { Units = modifiedUnits });
+                int manaCasts = 0;
+                for (int step = 0; step < 300 && world.Status == CombatStatus.Running; step++)
+                {
+                    world.Advance(0.05, CombatCommand.None with { Auto = true });
+                    var events = world.DrainEvents();
+                    manaCasts += events.Count(e => e.Kind == CombatEventKind.Cast && e.Source == playerId
+                        && e.Skill != null && manaOnlyIds.Contains(e.Skill));
+                }
+                return (manaCasts > 0, $"{manaCasts} mana casts when no 0-mana attack is equipped");
             });
         }
         finally
         {
-            (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.EconomyLiftHpPct) = saved;
+            (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.ManaEconomyMode, cfg.EconomyLiftHpPct) = saved;
         }
 
         Check("AutoChat reflection binding", () => AutoChat.EnsureBound()

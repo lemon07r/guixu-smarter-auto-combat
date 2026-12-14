@@ -131,25 +131,35 @@ internal static class SmarterAutoPanel
         var cfg = ModConfig.Current;
         AddToggle("Smart Auto AI / 智能自动战斗 AI", cfg.Enabled, v => cfg.Enabled = v);
         AddToggle("Auto-Start in Battle / 进战自动开启", cfg.AutoStartInBattle, v => cfg.AutoStartInBattle = v);
-        AddToggle("Use Healing & Focus Pills / 自动服丹", cfg.UsePills, v => cfg.UsePills = v);
+        AddToggle("Use Healing & Mana Pills / 自动服丹", cfg.UsePills, v => cfg.UsePills = v);
         AddToggle("Use Talismans / 自动用符", cfg.UseTalismans, v => cfg.UseTalismans = v);
         AddToggle("Allow Auto-Flee / 允许自动撤离", cfg.AllowAutoFlee, v => cfg.AllowAutoFlee = v);
         AddToggle("Auto-Tame Beasts / 自动收服妖兽", cfg.AutoTame, v => cfg.AutoTame = v);
 
         _body.AddChild(new HSeparator());
-        string mode = Economy.Normalize(cfg.EconomyMode);
-        AddButton($"Economy Mode / 节约模式: {EconomyLabel(mode)}", mode != Economy.Off, () => cfg.EconomyMode = mode switch
+        string consumableMode = Economy.Normalize(cfg.EconomyMode);
+        string manaMode = Economy.Normalize(cfg.ManaEconomyMode);
+        AddButton($"Consumable Economy / 耗材节约: {EconomyLabel(consumableMode)}", consumableMode != Economy.Off, () => cfg.EconomyMode = consumableMode switch
         {
             Economy.Off => Economy.Trash,
             Economy.Trash => Economy.Always,
             _ => Economy.Off
         });
-        if (mode != Economy.Off)
+        AddButton($"Mana Economy / 灵力节约: {EconomyLabel(manaMode)}", manaMode != Economy.Off, () => cfg.ManaEconomyMode = manaMode switch
+        {
+            Economy.Off => Economy.Trash,
+            Economy.Trash => Economy.Always,
+            _ => Economy.Off
+        });
+        if (consumableMode != Economy.Off || manaMode != Economy.Off)
         {
             AddButton($"Economy: Lift at HP / 解除血线: {cfg.EconomyLiftHpPct}%", false,
                 () => cfg.EconomyLiftHpPct = cfg.EconomyLiftHpPct switch { >= 75 => 55, >= 55 => 40, >= 40 => 25, _ => 75 });
         }
-        _body.AddChild(MakeLabel("Economy: in fights judged easy at the start (or always), skip talismans, pills and arts with lasting costs. Normal fighting resumes once HP falls to the lift line (default 75%, the light-wound line).",
+        _body.AddChild(MakeLabel(
+            UiText.English
+                ? "Consumable Economy skips talismans, pills, and arts with lasting costs (lifespan/blood/soul/cultivation). Mana Economy skips Mana-costing skills (0-Mana skills only; auto-ignored if you have no 0-Mana attack) and Mana pills. Either lifts for the rest of the fight once HP drops to the lift line (default 75%, the light-wound line)."
+                : "耗材节约：在弱敌或所有战斗中跳过符箓、丹药及消耗寿元/精血/神魂/修为的招式。灵力节约：跳过耗灵力的招式（仅用无灵力消耗的招式，若无此类攻击招则自动放行）与回灵丹。两项均在气血降至解除血线（默认 75% 轻伤线）后本场解除。",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
         _body.AddChild(new HSeparator());

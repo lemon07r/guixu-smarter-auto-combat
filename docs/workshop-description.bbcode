@@ -11,17 +11,17 @@ Makes the game's built-in Auto-Combat AI fight better overall, with support for 
 [*][b]Better aim:[/b] leads moving targets by 0.2-0.3s instead of vanilla's 0.3-0.6s (which overshoots strafing enemies)—the largest single gain.
 [*][b]Start, positioning & evade:[/b] removes the 0.5s battle-start freeze, repositions faster vs. humans (keeps vanilla pacing vs. lunging beasts), dashes against hard CC/imminent hits, and disables auto-flee by default.
 [*][b]School mechanics:[/b] [b]Charge (Metal)[/b] favors full-tier charges and holds through hits; [b]Beam (Light)[/b] holds longer channels (3.0-4.5s) with shorter rests; [b]Beat (Sword)[/b] keeps 100% on-beat discipline with beat fill.
-[*][b]Economy Mode (v0.5.0, off by default):[/b] skips talismans, pills and costly arts in easy fights (or always), resuming normal fighting at the HP lift line (default 75%). In [i]Easy Fights[/i], strong builds used ~75% fewer talismans with the same HP left; hard fights unaffected.
+[*][b]Consumable & Mana Economy (off by default):[/b] [b]Consumable Economy[/b] skips talismans, pills and lasting-cost arts in easy fights (or always). [b]Mana Economy[/b] (v0.6.5) independently skips Mana-costing skills and Mana pills to fight with 0-Mana skills only (auto-ignored if no 0-Mana attack). Both resume normal fighting at the HP lift line (default 75%).
 [*][b]Auto-Chat (v0.6.0, off by default):[/b] on entering a location, auto-chats (0 days) once per month with visible non-hostile NPCs (skips secluded/laid-up NPCs, independent of combat AI); also includes [i]Chat All Here Now[/i] in F8.
 [*][b]Auto-Tame Beasts (v0.4.0, off by default):[/b] seals tameable beasts held at 1 HP when not just hit, using vanilla odds (~14% chiefs, ~50% normal beasts).
 [*][b]Comms Talisman Gifts (v0.6.4):[/b] [b]Accept All[/b] & [b]Sell All[/b] in the Comms Talisman and F8 panel. Accept All collects everything that fits (continuing past full-bag items for Spirit Stones/stackables), keeps overflow pending, and warns with bag slots; Sell All (2-click confirm) sells sellable gifts at market rate without bag space and skips unsellables.
-[*][b]v0.6.4:[/b] added Comms Talisman Accept All & Sell All Gifts; renamed to [i]Smarter Auto Combat, Chat & Gifts[/i].
-[*][b]v0.6.3:[/b] V1.0.1 support, flying/scaled cultivator detection fix, spent-slot guard.
+[*][b]v0.6.5:[/b] added independent [b]Mana Economy[/b] toggle and clarified [b]Consumable Economy[/b] wording.
+[*][b]v0.6.3–0.6.4:[/b] V1.0.1 support, flying/scaled human fix, Comms Gifts Accept All & Sell All.
 [*][b]v0.5.0–0.6.2:[/b] tighter aim lead, projectile dash-evade, Economy Mode, Auto-Chat, HUD sync, focus guard.
 [/list]
 [h2]Controls & Compatibility[/h2]
 [list]
-[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]F8[/b] for settings ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i], [i]Economy Mode[/i], [i]Auto-Chat[/i]); customize [b]hotkey[/b] in [i]config.json[/i]. Turning [i]Enabled[/i] off restores vanilla AI.
+[*][b]Controls:[/b] toggle the native [b]Auto[/b] button in battle anytime. Press [b]F8[/b] for settings ([i]Enabled[/i], [i]Auto-Start in Battle[/i], [i]Use Pills[/i], [i]Use Talismans[/i], [i]Allow Auto-Flee[/i], [i]Auto-Tame Beasts[/i], [i]Consumable Economy[/i], [i]Mana Economy[/i], [i]Auto-Chat[/i]); customize [b]hotkey[/b] in [i]config.json[/i]. Turning [i]Enabled[/i] off restores vanilla AI.
 [*][b]Compatibility:[/b] verified for game [b]V1.0.1[/b]. Player-only; enemy AI is never strengthened. As a Harmony code mod, modded saves are stored separately and Steam achievements are disabled for modded runs.
 [*][b]Companion Mods:[/b]
 [list]
@@ -36,14 +36,14 @@ Makes the game's built-in Auto-Combat AI fight better overall, with support for 
 [list]
 [*][b]实测收益（同种子 Battle Bench，游戏 v0.16.3，原版 -> v0.6.2，每组 12 种子）：[/b]1v1 镜像胜率 52.4% -> [b]70.8%[/b]（残血 15.8% -> 24.1%）；1v1 跨流派（182 组合/2184 场）48.9% -> [b]62.9%[/b]；越级挑战 26.8% -> [b]44.0%[/b]；1v4 围攻 26.8% -> [b]33.3%[/b]；头目与 Boss（840 场）23.9% -> [b]33.9%[/b]，清场 59.5s -> [b]54.1s[/b]（残血 8.5% -> 12.0%）。
 [*][b]战斗优化：[/b]缩短移动目标提前量（0.3-0.6s -> 0.2-0.3s，最大单项提升）；移除开战 0.5s 发呆并优化对人走位；强化流派机制（金系满蓄不轻断、光系长通道短间歇、剑系 100% 踩拍并补位）；硬控或即将命中时冲刺闪避；默认关闭自动逃跑。
-[*][b]节约模式（v0.5.0，默认关闭）：[/b]弱敌或所有战斗中跳过符箓、丹药及消耗寿元/精血/神魂/修为的功法，气血降至解除血线（默认 75%）后恢复；“弱敌”档符箓消耗约减 75% 且强敌不受影响。
+[*][b]耗材与灵力节约（默认关闭）：[/b]「耗材节约」在弱敌或所有战斗中跳过符箓、丹药及消耗寿元/精血/神魂/修为的功法；「灵力节约」（v0.6.5 新增）独立跳过耗灵力招式与回灵丹，仅用无灵力消耗招式（若无此类攻击招则自动放行）。两项均在气血降至解除血线（默认 75%）后恢复。
 [*][b]自动闲谈（v0.6.0，默认关闭）：[/b]进入地点时自动与本月未闲谈的在场非敌对人物闲谈（不耗天数，跳过闭关/重伤者，独立于战斗开关），F8 面板也可手动「立即与在场人物闲谈」。
 [*][b]自动收服妖兽（v0.4.0，默认关闭）：[/b]妖兽 1 血且近 1 秒未受击时按原版成功率自动结印收服。
 [*][b]通讯灵符赠礼（v0.6.4）：[/b]灵符与 F8 面板新增「一键收礼」与「一键出售」。一键收礼自动收下放得下的赠礼（灵石与可堆叠物不受满包阻挡），溢出保留并提示格数；一键出售（二次点击确认）按正常市场价折现可售赠礼，不占行囊并跳过不可售物。
-[*][b]v0.6.4：[/b]新增通讯灵符一键收礼与一键出售，更名为「智能自动战斗·闲谈·收礼」。
-[*][b]v0.6.3：[/b]适配 [b]V1.0.1[/b]，修复飞行/缩放人形判定并增加已耗尽招式保护。
+[*][b]v0.6.5：[/b]新增独立的「灵力节约」开关，并明确区分「耗材节约」说明。
+[*][b]v0.6.3–0.6.4：[/b]适配 [b]V1.0.1[/b]，修复飞行/缩放人形判定，新增通讯灵符一键收礼与一键出售。
 [*][b]v0.5.0–0.6.2：[/b]缩短提前量、修正闪避、新增节约模式与自动闲谈、修复入战同步与焦点保护。
-[*][b]快捷键与兼容：[/b]战斗内随时开关原生「自动」，按 [b]F8[/b] 打开设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服、节约模式、自动闲谈；关闭总开关即恢复原版 AI）。Harmony 代码模组存档独立保存且该存档无法解锁 Steam 成就。
+[*][b]快捷键与兼容：[/b]战斗内随时开关原生「自动」，按 [b]F8[/b] 打开设置面板（总开关、入战自动开启、丹药、符箓、自动逃跑、自动收服、耗材节约、灵力节约、自动闲谈；关闭总开关即恢复原版 AI）。Harmony 代码模组存档独立保存且该存档无法解锁 Steam 成就。
 [*][b]搭配模组：[/b]推荐搭配同作者模组 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722]Clear Choices / 明示抉择[/url] 与 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856119153]Crafting Optimizer / 炼制筹算[/url]。
 [*][b]开源地址（MIT）：[/b][url=https://github.com/lemon07r/guixu-smarter-auto-combat]GitHub 仓库与源码[/url]
 [/list]

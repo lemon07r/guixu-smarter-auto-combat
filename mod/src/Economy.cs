@@ -36,11 +36,22 @@ internal static class Economy
         _ => Off
     };
 
+    public static int FocusCost(SkillSpec spec) =>
+        spec.Cost.TryGetValue("mana", out var value) ? (int)Math.Round(value) : 0;
+
     // self must be the player's UnitState.
-    public static bool Active(object self, CombatSetup setup)
+    public static bool ConsumablesActive(object self, CombatSetup setup) =>
+        IsModeActive(self, setup, ModConfig.Current.EconomyMode);
+
+    public static bool Active(object self, CombatSetup setup) => ConsumablesActive(self, setup);
+
+    public static bool ManaActive(object self, CombatSetup setup) =>
+        IsModeActive(self, setup, ModConfig.Current.ManaEconomyMode) && HasFreeAttack(self, ConsumablesActive(self, setup));
+
+    private static bool IsModeActive(object self, CombatSetup setup, string rawMode)
     {
         var cfg = ModConfig.Current;
-        string mode = Normalize(cfg.EconomyMode);
+        string mode = Normalize(rawMode);
         if (mode == Off)
         {
             return false;
@@ -134,6 +145,48 @@ internal static class Economy
     private static double Power(UnitStart u) => Math.Max(u.Attack, u.SpellPower) * Math.Max(0.0, u.DamageScale);
 
     // Skills the economy keeps the player from choosing while active.
-    public static bool Blocks(object self, SkillSpec spec) =>
+    public static bool BlocksConsumables(object self, SkillSpec spec) =>
         StageAccess.Start(self).Talismans.ContainsKey(spec.Id) || spec.ExtraCost is { Source: CostSource.Self };
+
+    public static bool BlocksMana(SkillSpec spec) => FocusCost(spec) > 0;
+
+    public static bool Blocks(object self, SkillSpec spec, CombatSetup setup) =>
+        (BlocksConsumables(self, spec) && ConsumablesActive(self, setup)) ||
+        (BlocksMana(spec) && ManaActive(self, setup));
+
+    private static bool HasFreeAttack(object self, bool suppressConsumables)
+    {
+        var start = StageAccess.Start(self);
+        bool allowTalismans = ModConfig.Current.UseTalismans && !suppressConsumables;
+        foreach (var slot in StageAccess.SkillsArray(self))
+        {
+            if (slot == null || StageAccess.IsSpent(self, slot))
+            {
+                continue;
+            }
+            var spec = StageAccess.SlotSpec(slot);
+            if (spec.Damage <= 0.0 || FocusCost(spec) > 0)
+            {
+                continue;
+            }
+            if (!allowTalismans && start.Talismans.ContainsKey(spec.Id))
+            {
+                continue;
+            }
+            if (suppressConsumables && spec.ExtraCost is { Source: CostSource.Self })
+            {
+                continue;
+            }
+            if (!string.IsNullOrEmpty(spec.Gate.RequiresStatus) || spec.Gate.RequiresStatusKinds > 0 || spec.Gate.MaxVitalityPctToCast > 0.0)
+            {
+                continue;
+            }
+            if (spec.Id == start.Brain?.Pursuit?.Skill || spec.Id == start.Brain?.Cornered?.Skill)
+            {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
 }

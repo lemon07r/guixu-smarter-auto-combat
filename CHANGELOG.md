@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.5 (game 1.0.1)
+
+- **Mana Economy Mode (`灵力节约`, opt-in, off by default)**: Added an independent **Mana Economy** toggle (`manaEconomyMode`: `OFF` / `Easy Fights` / `Always`) in the `F8` panel and `config.json`.
+  - When active, skips Mana-costing skills (including Light-school beam channels) and Mana-only pills (`Restore <= 0 && FocusRestore > 0`), using only 0-Mana skills while keeping HP pills and other consumables governed by their own toggles.
+  - Handles Sword-school Beat gates and positioning (`StandSlot`) cleanly so 0-Mana attacks never deadlock or kite at the wrong range.
+  - Safety guard: automatically ignored if the player has no usable 0-Mana damaging attack equipped.
+- **Consumable Economy Clarification (`耗材节约`)**: Renamed the existing `Economy Mode` toggle label to **Consumable Economy / 耗材节约** (keeping `economyMode` in `config.json` unchanged) and updated the `F8` description to clearly distinguish consumable saving (talismans, pills, lasting-cost arts) from Mana saving. Both share the **Lift at HP** threshold (`economyLiftHpPct`, default `75%`).
+
 ## v0.6.4 (game 1.0.1)
 
 - **Comms Talisman Gifts — Accept All & Sell All**: Added **Accept All** (`一键收礼`) and **Sell All** (`一键出售`) buttons directly inside the Comms Talisman (`CommsPanel`) and in the `F8` settings panel.

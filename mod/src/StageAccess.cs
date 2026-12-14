@@ -33,6 +33,7 @@ internal static class StageAccess
     public static Func<object, Array> SkillsArray { get; private set; } = _ => Array.Empty<object>();
     public static Func<object, object?> Dodging { get; private set; } = _ => null;
     public static Func<object, string, int> StacksOf { get; private set; } = (_, _) => 0;
+    public static Action<object, int> SetShineSlot { get; private set; } = (_, _) => { };
 
     // SkillSlot getters
     public static Func<object, SkillSpec> SlotSpec { get; private set; } = null!;
@@ -46,7 +47,9 @@ internal static class StageAccess
 
     // Static methods on Skills & Brains
     public static Func<object, object, bool> Admits { get; private set; } = (_, _) => false;
+    public static Func<object, object, bool> Castable { get; private set; } = (_, _) => false;
     public static Func<object, object, bool> IsSpent { get; private set; } = (_, _) => false;
+    public static Func<object, SkillSpec, CombatSetup, double?> StandingDistance { get; private set; } = (_, _, _) => null;
     public static Func<SkillSpec, CombatSetup, Func<EffectSpec, bool>, bool> Carries { get; private set; } = (_, _, _) => false;
     public static Func<EffectSpec, bool> Controlling { get; private set; } = _ => false;
 
@@ -84,6 +87,7 @@ internal static class StageAccess
             SkillsArray = PropGetter<Array>(UnitStateType, "Skills");
             Dodging = BoxedPropGetter(UnitStateType, "Dodging");
             StacksOf = InstanceFunc1<string, int>(UnitStateType, "StacksOf");
+            SetShineSlot = PropSetter<int>(UnitStateType, "ShineSlot");
 
             // SkillSlot
             SlotSpec = PropGetter<SkillSpec>(skillSlotType, "Spec");
@@ -96,12 +100,14 @@ internal static class StageAccess
 
             // Skills
             Admits = StaticFunc2Obj(skillsType, "Admits", UnitStateType, skillSlotType);
+            Castable = StaticFunc2Obj(skillsType, "Castable", UnitStateType, skillSlotType);
             IsSpent = StaticFunc2Obj(skillsType, "IsSpent", UnitStateType, skillSlotType);
 
             // Brains
             Controlling = StaticFunc1<EffectSpec, bool>(BrainsType, "Controlling");
             Carries = AccessTools.MethodDelegate<Func<SkillSpec, CombatSetup, Func<EffectSpec, bool>, bool>>(
                 AccessTools.Method(BrainsType, "Carries"));
+            StandingDistance = BuildStandingDistance(BrainsType, UnitStateType);
 
             IsBound = true;
             BindError = null;
@@ -123,6 +129,27 @@ internal static class StageAccess
         var access = Expression.Property(cast, prop);
         var result = typeof(T) == prop.PropertyType ? (Expression)access : Expression.Convert(access, typeof(T));
         return Expression.Lambda<Func<object, T>>(result, p).Compile();
+    }
+
+    private static Action<object, T> PropSetter<T>(Type type, string name)
+    {
+        var prop = AccessTools.Property(type, name) ?? throw new MissingMemberException(type.FullName, name);
+        var p = Expression.Parameter(typeof(object), "o");
+        var v = Expression.Parameter(typeof(T), "v");
+        var cast = type.IsValueType ? Expression.Unbox(p, type) : Expression.Convert(p, type);
+        var assign = Expression.Assign(Expression.Property(cast, prop), v);
+        return Expression.Lambda<Action<object, T>>(assign, p, v).Compile();
+    }
+
+    private static Func<object, SkillSpec, CombatSetup, double?> BuildStandingDistance(Type brainsType, Type unitType)
+    {
+        var m = AccessTools.Method(brainsType, "StandingDistance", new[] { unitType, typeof(SkillSpec), typeof(CombatSetup) })
+            ?? throw new MissingMethodException(brainsType.FullName, "StandingDistance");
+        var u = Expression.Parameter(typeof(object), "u");
+        var s = Expression.Parameter(typeof(SkillSpec), "s");
+        var c = Expression.Parameter(typeof(CombatSetup), "c");
+        var call = Expression.Call(m, Expression.Convert(u, unitType), s, c);
+        return Expression.Lambda<Func<object, SkillSpec, CombatSetup, double?>>(call, u, s, c).Compile();
     }
 
     private static Func<object, object?> ObjPropGetter(Type type, string name) => PropGetter<object?>(type, name);

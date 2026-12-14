@@ -42,6 +42,10 @@ public sealed class ModConfig
     [JsonPropertyName("economyMode")]
     public string EconomyMode { get; set; } = Economy.Off;
 
+    // "off" | "trash" (only fights judged easy at the start) | "always".
+    [JsonPropertyName("manaEconomyMode")]
+    public string ManaEconomyMode { get; set; } = Economy.Off;
+
     // Economy is lifted for the rest of the fight once HP falls to this percent. 75 = the game's light-wound line,
     // so economy never holds back while a wound is at stake; lower values also hold pills longer.
     [JsonPropertyName("economyLiftHpPct")]
@@ -66,6 +70,7 @@ public sealed class ModConfig
                         parsed.Hotkey = "F8";
                     }
                     parsed.EconomyMode = Economy.Normalize(parsed.EconomyMode);
+                    parsed.ManaEconomyMode = Economy.Normalize(parsed.ManaEconomyMode);
                     parsed.EconomyLiftHpPct = Math.Clamp(parsed.EconomyLiftHpPct, 0, 100);
                     Current = parsed;
                     return;

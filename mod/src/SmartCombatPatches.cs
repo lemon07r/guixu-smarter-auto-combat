@@ -38,10 +38,16 @@ public static class SmartCombatPatches
 
         PatchMethod(harmony, AccessTools.Method(brains, "Fits"),
             postfix: nameof(FitsPostfix));
+        PatchMethod(harmony, AccessTools.Method(brains, "Shining"),
+            prefix: nameof(ShiningPrefix),
+            postfix: nameof(ShiningPostfix));
+        PatchMethod(harmony, AccessTools.Method(brains, "StandSlot"),
+            postfix: nameof(StandSlotPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "Evade"),
             postfix: nameof(EvadePostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsPill"),
-            prefix: nameof(WantsPillPrefix));
+            prefix: nameof(WantsPillPrefix),
+            postfix: nameof(WantsPillPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsOut"),
             prefix: nameof(WantsOutPrefix));
         try
@@ -183,9 +189,13 @@ public static class SmartCombatPatches
         }
     }
 
+    private static bool IsSkillBlocked(object self, SkillSpec spec, CombatSetup setup) =>
+        (!ModConfig.Current.UseTalismans && StageAccess.Start(self).Talismans.ContainsKey(spec.Id)) ||
+        Economy.Blocks(self, spec, setup);
+
     // Tiered ("beat") skills: while the tier gate waits for the tier skill, vanilla blocks every other skill even when
     // the tier skill is still cooling down. Let short casts fill that dead time if they finish before it is ready.
-    // Also enforces the "use talismans" toggle, since every skill candidate passes through Fits.
+    // Also enforces the "use talismans" toggle and economy modes, since every skill candidate passes through Fits.
     private static void FitsPostfix(object self, int index, object target, CombatSetup setup, bool hurry, ref bool __result)
     {
         if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
@@ -194,13 +204,8 @@ public static class SmartCombatPatches
         }
         var skills = StageAccess.SkillsArray(self);
         var mine = StageAccess.SlotSpec(skills.GetValue(index)!);
-        if (!ModConfig.Current.UseTalismans && StageAccess.Start(self).Talismans.ContainsKey(mine.Id))
-        {
-            __result = false;
-            return;
-        }
         // Before beat fill, which can turn a vanilla "no" into "yes".
-        if (Economy.Blocks(self, mine) && Economy.Active(self, setup))
+        if (IsSkillBlocked(self, mine, setup))
         {
             __result = false;
             return;
@@ -228,6 +233,11 @@ public static class SmartCombatPatches
             {
                 continue;
             }
+            if (IsSkillBlocked(self, spec, setup))
+            {
+                gated = true;
+                continue;
+            }
             if (StageAccess.IsSpent(self, slot!) || StageAccess.Admits(self, slot!))
             {
                 return;
@@ -243,6 +253,99 @@ public static class SmartCombatPatches
         if (castT <= wait + 0.05)
         {
             __result = true;
+        }
+    }
+
+    // Light-school beams bypass Fits; suppress them cleanly when blocked and clear ShineSlot so HoldsStill doesn't root.
+    private static bool ShiningPrefix(object self, CombatSetup setup, ref int __result)
+    {
+        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        {
+            return true;
+        }
+        bool hasBeam = false;
+        foreach (var slot in StageAccess.SkillsArray(self))
+        {
+            if (slot == null)
+            {
+                continue;
+            }
+            var spec = StageAccess.SlotSpec(slot);
+            if (spec.Focus is not { Use: FocusUse.Beam })
+            {
+                continue;
+            }
+            hasBeam = true;
+            if (!IsSkillBlocked(self, spec, setup))
+            {
+                return true;
+            }
+        }
+        if (!hasBeam)
+        {
+            return true;
+        }
+        StageAccess.SetShineSlot(self, -1);
+        __result = 0;
+        return false;
+    }
+
+    private static void ShiningPostfix(object self, CombatSetup setup, ref int __result)
+    {
+        if (__result == 0 || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        {
+            return;
+        }
+        int idx = BitOperations.TrailingZeroCount((uint)__result);
+        var skills = StageAccess.SkillsArray(self);
+        if (idx >= 0 && idx < skills.Length && skills.GetValue(idx) is { } slot && IsSkillBlocked(self, StageAccess.SlotSpec(slot), setup))
+        {
+            StageAccess.SetShineSlot(self, -1);
+            __result = 0;
+        }
+    }
+
+    // If vanilla StandSlot picked a blocked skill (e.g. a Mana-costing skill while Mana Economy is active),
+    // re-pick the closest positional unblocked skill so movement matches the skills actually available.
+    private static void StandSlotPostfix(object self, CombatSetup setup, ref object? __result)
+    {
+        if (__result == null || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        {
+            return;
+        }
+        if (!IsSkillBlocked(self, StageAccess.SlotSpec(__result), setup))
+        {
+            return;
+        }
+        object? best = null;
+        bool bestCastable = false;
+        double bestDist = double.PositiveInfinity;
+        foreach (var slot in StageAccess.SkillsArray(self))
+        {
+            if (slot == null || StageAccess.IsSpent(self, slot))
+            {
+                continue;
+            }
+            var spec = StageAccess.SlotSpec(slot);
+            if (IsSkillBlocked(self, spec, setup))
+            {
+                continue;
+            }
+            if (StageAccess.StandingDistance(self, spec, setup) is not double dist)
+            {
+                continue;
+            }
+            bool castable = StageAccess.Castable(self, slot);
+            if (best == null || (castable && !bestCastable) || (castable == bestCastable && dist < bestDist))
+            {
+                best = slot;
+                bestCastable = castable;
+                bestDist = dist;
+            }
+        }
+        if (best != null)
+        {
+            __result = best;
         }
     }
 
@@ -270,19 +373,33 @@ public static class SmartCombatPatches
         }
     }
 
-    // Vanilla pill timing is kept; this only honours the "use pills" toggle and economy mode.
+    // Vanilla pill timing is kept; this only honours the "use pills" toggle and economy modes.
     private static bool WantsPillPrefix(object self, CombatSetup setup, ref int? __result)
     {
         if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
             return true;
         }
-        if (ModConfig.Current.UsePills && !Economy.Active(self, setup))
+        if (ModConfig.Current.UsePills && !Economy.ConsumablesActive(self, setup))
         {
             return true;
         }
         __result = null;
         return false;
+    }
+
+    private static void WantsPillPostfix(object self, CombatSetup setup, ref int? __result)
+    {
+        if (!__result.HasValue || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self) || !Economy.ManaActive(self, setup))
+        {
+            return;
+        }
+        var pills = StageAccess.Start(self).Pills;
+        int idx = __result.Value;
+        if (idx >= 0 && idx < pills.Count && pills[idx].Restore <= 0 && pills[idx].FocusRestore > 0)
+        {
+            __result = null;
+        }
     }
 
     private static bool WantsOutPrefix(object self, ref bool __result)
