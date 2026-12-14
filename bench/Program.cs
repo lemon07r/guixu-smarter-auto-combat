@@ -83,7 +83,18 @@ internal static partial class Program
         using var pck = new PckContentFileSystem(pckPath);
         var problems = new List<ContentProblem>();
         var catalog = new JsonContentCatalog("content", pck, problems: problems);
-        Console.WriteLine($"Loaded content v{catalog.ContentVersion} in {sw.Elapsed.TotalSeconds:F2}s.");
+        Console.WriteLine($"Loaded content v{catalog.ContentVersion} in {sw.Elapsed.TotalSeconds:F2}s (problems: {problems.Count}).");
+        if (problems.Count > 0)
+        {
+            foreach (var p in problems.Take(10))
+            {
+                Console.Error.WriteLine($"CONTENT PROBLEM: {p}");
+            }
+            if (options.SelfTest)
+            {
+                return 3;
+            }
+        }
 
         // Apply combat patches once, then toggle ModConfig.Current.Enabled for clean A/B comparisons.
         SmartCombatPatches.Apply(new Harmony("smarter.auto_combat.bench"));

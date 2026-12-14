@@ -1,6 +1,10 @@
-# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (0.16.3)
+# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (V1.0.1)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `0.16.3`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `1.0.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+
+**Companion Mods:**
+- [Clear Choices — Mechanical Transparency & Outcome Previews](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
+- [Crafting Optimizer — Smart Fill, Previews & Sourcing](https://steamcommunity.com/sharedfiles/filedetails/?id=3856119153)
 
 ---
 

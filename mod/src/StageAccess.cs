@@ -46,6 +46,7 @@ internal static class StageAccess
 
     // Static methods on Skills & Brains
     public static Func<object, object, bool> Admits { get; private set; } = (_, _) => false;
+    public static Func<object, object, bool> IsSpent { get; private set; } = (_, _) => false;
     public static Func<SkillSpec, CombatSetup, Func<EffectSpec, bool>, bool> Carries { get; private set; } = (_, _, _) => false;
     public static Func<EffectSpec, bool> Controlling { get; private set; } = _ => false;
 
@@ -95,6 +96,7 @@ internal static class StageAccess
 
             // Skills
             Admits = StaticFunc2Obj(skillsType, "Admits", UnitStateType, skillSlotType);
+            IsSpent = StaticFunc2Obj(skillsType, "IsSpent", UnitStateType, skillSlotType);
 
             // Brains
             Controlling = StaticFunc1<EffectSpec, bool>(BrainsType, "Controlling");

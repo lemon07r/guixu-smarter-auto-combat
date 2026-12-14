@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.3 (game 1.0.1)
+
+- Targets game **V1.0.1**. Built and checked against V1.0.1: all hooks bind, all 17 self-tests pass (`problems: 0`).
+- **Flying & scaled human detection fix**: `IsBeastsOnly` now checks `u.Spec.Actor != UnitActor.Static` instead of `u.Body == StageSpace.Human`, so cultivators with flight gear, scaled puppets, and Jie keep fast human repositioning.
+- **Spent-slot guard**: `FitsPostfix` skips spent/exhausted skill slots (`Skills.IsSpent`) matching V1.0.1 `Brains.cs`.
+- **Bench hardening**: `SmarterAutoBench` now surfaces `JsonContentCatalog` parse problems during `--self-test`.
+
 ## v0.6.2 (game 0.16.3)
 
 - Targets game 0.16.3 (bugbeta branch). Built and checked against 0.16.3: all hooks bind, all 16 self-tests pass, and the 14-school bench passes.

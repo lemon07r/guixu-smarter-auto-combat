@@ -40,6 +40,16 @@ internal static partial class Program
             return (brain.LeadMin == 0.2 && brain.LeadMax == 0.3,
                 FormattableString.Invariant($"lead {brain.LeadMin:R}–{brain.LeadMax:R}s (expected 0.2–0.3s)"));
         });
+        Check("flying human is not classified as beast-only", () =>
+        {
+            var baseSetup = BattleBench.Begin(
+                MakeMatchup("self-test-fly", Human(kits.Single(k => k.Book.Class == "fire"), new Tier("筑基", 5)),
+                    Human(kits.Single(k => k.Book.Class == "fire"), new Tier("筑基", 5))).Slots,
+                BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
+            var flyingUnits = baseSetup.Units.Select(u => u.IsPlayer ? u : u with { Body = StageSpace.Flying }).ToArray();
+            bool beastsOnly = SmartCombatPatches.IsBeastsOnly(baseSetup with { Units = flyingUnits });
+            return (!beastsOnly, $"beastsOnly={beastsOnly} (expected False for flying UnitActor.Sprite)");
+        });
 
         var kit = kits.Single(k => k.Book.Class == "fire");
         var foundation = new Tier("筑基", 5);

@@ -108,24 +108,7 @@ public static class SmartCombatPatches
                 return;
             }
 
-            int playerTeam = 0;
-            foreach (var u in setup.Units)
-            {
-                if (u.IsPlayer)
-                {
-                    playerTeam = u.Team;
-                    break;
-                }
-            }
-            bool beastsOnly = true;
-            foreach (var u in setup.Units)
-            {
-                if (u.Team != playerTeam && u.Body == StageSpace.Human)
-                {
-                    beastsOnly = false;
-                    break;
-                }
-            }
+            bool beastsOnly = IsBeastsOnly(setup);
 
             var tunedUnits = new UnitStart[setup.Units.Count];
             for (int i = 0; i < setup.Units.Count; i++)
@@ -147,6 +130,27 @@ public static class SmartCombatPatches
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CTOR_ERR: " + ex.Message);
         }
+    }
+
+    internal static bool IsBeastsOnly(CombatSetup setup)
+    {
+        int playerTeam = 0;
+        foreach (var u in setup.Units)
+        {
+            if (u.IsPlayer)
+            {
+                playerTeam = u.Team;
+                break;
+            }
+        }
+        foreach (var u in setup.Units)
+        {
+            if (u.Team != playerTeam && u.Spec.Actor != UnitActor.Static)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void BattleScreenReadyPostfix(BattleScreen __instance)
@@ -224,7 +228,7 @@ public static class SmartCombatPatches
             {
                 continue;
             }
-            if (StageAccess.Admits(self, slot!))
+            if (StageAccess.IsSpent(self, slot!) || StageAccess.Admits(self, slot!))
             {
                 return;
             }
