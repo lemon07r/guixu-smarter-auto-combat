@@ -1,6 +1,6 @@
-# Smarter Auto Combat (+ Auto-Tame) / 智能自动战斗（含自动收服） — Guixu: Mortal Realm (V1.0.1)
+# Smarter Auto Combat & Auto-Chat / 智能自动战斗与自动闲谈 — Guixu: Mortal Realm (V1.0.1)
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `1.0.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and can optionally tame beasts for you, without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `1.0.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools (including the puppet school added in 0.16.1), and includes optional **Auto-Chat**, **Economy Mode**, and **Auto-Tame** without altering manual combat, enemy AI, or underlying skill balance.
 
 **Companion Mods:**
 - [Clear Choices — Mechanical Transparency & Outcome Previews](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
@@ -116,7 +116,7 @@ The game's bundled .NET runtime is used because Harmony 2.4.2 does not support .
 
 ## Installation
 
-1. **Steam Workshop (Recommended)**: Subscribe to [Smarter Auto Combat on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850344539), then enable it in **Mods → Installed** and click **Apply & Restart**.
+1. **Steam Workshop (Recommended)**: Subscribe to [Smarter Auto Combat & Auto-Chat on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850344539), then enable it in **Mods → Installed** and click **Apply & Restart**.
 2. **From Source / ZIP**:
    - Build `mod/code/smarter.auto_combat.dll` (see [Building from Source](#building-from-source) below; compiled `.dll` files are excluded from git), then either:
      - Pack a `.zip` with `guixu-workshop pack` and drag it into the game's **Mods** screen (or click **Install from File**), or

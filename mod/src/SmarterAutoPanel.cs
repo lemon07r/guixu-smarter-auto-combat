@@ -97,7 +97,8 @@ internal static class SmarterAutoPanel
         header.AddThemeConstantOverride("separation", 12);
         _body.AddChild(header);
 
-        var title = MakeLabel("Smarter Auto Combat / 智能自动战斗", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        var title = MakeLabel("Smarter Auto Combat & Auto-Chat / 智能自动战斗与自动闲谈", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        UiType.Wrap(title);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;
         header.AddChild(title);

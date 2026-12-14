@@ -178,7 +178,7 @@ internal static class Program
         }
 
         string title = opts.GetValueOrDefault("title")
-            ?? (string.IsNullOrWhiteSpace(manifest.NameEn) ? manifest.Name : manifest.NameEn!);
+            ?? ResolveDefaultTitle(manifest);
         string description = ReadTextOrOption(opts, "description", "description-file") ?? manifest.Description ?? "";
         string changeNote = ReadTextOrOption(opts, "change-note", "change-note-file") ?? $"Release {manifest.Version}".Trim();
         string language = opts.GetValueOrDefault("language") ?? "english";
@@ -298,6 +298,17 @@ internal static class Program
         {
             SteamUgcClient.Disconnect();
         }
+    }
+
+    private static string ResolveDefaultTitle(ModManifest manifest)
+    {
+        bool hasEn = !string.IsNullOrWhiteSpace(manifest.NameEn);
+        bool hasName = !string.IsNullOrWhiteSpace(manifest.Name);
+        if (hasEn && hasName && !string.Equals(manifest.NameEn, manifest.Name, StringComparison.Ordinal))
+        {
+            return $"{manifest.NameEn} / {manifest.Name}";
+        }
+        return hasEn ? manifest.NameEn! : manifest.Name;
     }
 
     private static string? ReadTextOrOption(Dictionary<string, string?> opts, string key, string fileKey)
