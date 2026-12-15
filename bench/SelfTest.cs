@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
+using HarmonyLib;
 using SmarterAutoCombat;
 using Xgame.Application.Combat;
 using Xgame.Application.Contracts;
@@ -582,6 +583,201 @@ internal static partial class Program
 
             return (ok,
                 $"summary(est={summary.EstimatedSellStones},quote={marketQuote}), sold={res.SoldItemCount}, stone={res.AcceptedStoneGiftCount}, skip={res.SkippedUnsellableCount}, gained={res.StonesGained}");
+        });
+
+        check("AutoPet pets eligible garden beasts, skips maxed/away/already-petted, resets next day, and collects basket", () =>
+        {
+            var homeCounty = catalog.Counties.First(c => c.ScenarioHomeLocations != null && c.ScenarioHomeLocations.Count > 0);
+            var homePair = homeCounty.ScenarioHomeLocations!.First();
+            string scenarioId = homePair.Key;
+            string home = homePair.Value;
+            var homePlayer = playerBase with { LocationId = home };
+            string spId = catalog.BeastCatalog.Species.First().Id;
+
+            BeastCompanion MakeBeast(string id, string name, int affinity, long pettedDay, bool inGarden, bool alive = true, bool sectBoarded = false) =>
+                new(
+                    BeastId: id,
+                    SpeciesId: spId,
+                    Name: name,
+                    OwnerId: playerBase.PersonId,
+                    Realm: "炼气",
+                    Stage: 3,
+                    Contract: BeastContract.Companion,
+                    BondedAt: now,
+                    Injuries: Array.Empty<Injury>(),
+                    DeathAt: alive ? null : now,
+                    CurrentVitality: 100,
+                    BoardedAt: inGarden ? home : (sectBoarded ? "sect.slot" : ""),
+                    Satiety: 80,
+                    InGarden: inGarden,
+                    Affinity: affinity,
+                    PettedDay: pettedDay);
+
+            var bEligible = MakeBeast("b.elig", "小狐", 40, -1, inGarden: true);
+            var bAlready = MakeBeast("b.done", "小狼", 40, now.TotalDays, inGarden: true);
+            var bMaxed = MakeBeast("b.max", "满好感", 100, -1, inGarden: true);
+            var bAway = MakeBeast("b.away", "外出兽", 40, -1, inGarden: true);
+            var bDead = MakeBeast("b.dead", "故去兽", 40, -1, inGarden: true, alive: false);
+            var bSect = MakeBeast("b.sect", "宗门兽", 40, -1, inGarden: false, sectBoarded: true);
+
+            var expBook = new BeastExpeditionBook(new[]
+            {
+                new BeastExpeditionRecord(
+                    ExpeditionId: "exp.1",
+                    RouteId: "route.1",
+                    WeatherId: "clear",
+                    MainBeastId: bAway.BeastId,
+                    SubBeastId: "",
+                    DepartedOn: now,
+                    NextOn: now.AdvanceDays(3),
+                    Phase: BeastExpeditionPhase.Traveling,
+                    StepIndex: 0,
+                    TotalLegs: 2,
+                    Hp: 100,
+                    MaxHp: 100)
+            });
+
+            var garden = new BeastGardenState(
+                Repaired: true,
+                Basket: new[] { new ItemStack(herbA.Id, 2) });
+
+            var testWorld = BuildWorld(homePlayer, Array.Empty<PlayerLetter>()) with
+            {
+                ScenarioId = scenarioId,
+                HomeCountyId = homeCounty.Id,
+                Beasts = new[] { bEligible, bAlready, bMaxed, bAway, bDead, bSect },
+                BeastGarden = garden,
+                BeastExpeditions = expBook,
+                PlayerHoldings = new[] { home }
+            };
+
+            var found = AutoPet.FindPettableBeasts(testWorld, catalog, out int maxed);
+            var petOutcome = AutoPet.PetAllEligible(testWorld, catalog);
+            var afterBeast = petOutcome.FinalWorld.Beasts!.Single(b => b.BeastId == "b.elig");
+
+            // Next day reset check
+            var nextDayWorld = petOutcome.FinalWorld with { CurrentDate = now.AdvanceDays(1) };
+            var nextDayFound = AutoPet.FindPettableBeasts(nextDayWorld, catalog, out _);
+
+            // Away from cave check
+            var awayWorld = testWorld with
+            {
+                Characters = testWorld.Characters.Select(c => c.PersonId == playerBase.PersonId ? c with { LocationId = "other.loc" } : c).ToArray()
+            };
+            var awayFound = AutoPet.FindPettableBeasts(awayWorld, catalog, out _);
+
+            // Basket collect check
+            var basketOutcome = AutoPet.CollectGardenBasket(petOutcome.FinalWorld, catalog);
+
+            // Hungry alert check
+            var hungryWorld = testWorld with
+            {
+                Beasts = new[] { bEligible with { Satiety = 0 } },
+                BeastTrough = Array.Empty<ItemStack>()
+            };
+            var alerts = AutoPet.GetPetCareAlerts(hungryWorld, catalog);
+
+            bool ok = found.Count == 1 && found[0].BeastId == "b.elig"
+                && maxed == 1
+                && petOutcome.PettedNames.Count == 1
+                && afterBeast.Affinity == 41
+                && afterBeast.PettedDay == now.TotalDays
+                && nextDayFound.Count == 2 // b.elig and b.done both reset next day
+                && awayFound.Count == 0
+                && basketOutcome.CollectedCount == 1
+                && (basketOutcome.FinalWorld.BeastGarden?.Basket?.Count ?? 0) == 0
+                && alerts.Count > 0;
+
+            return (ok,
+                $"found={found.Count}, maxed={maxed}, aff={afterBeast.Affinity}, nextDay={nextDayFound.Count}, away={awayFound.Count}, basket={basketOutcome.CollectedCount}, alerts={alerts.Count}");
+        });
+
+        check("SmartPetAi & SmartAllyAi never modify enemy units (wild beasts, NPC beasts, enemy humans, enemy puppets)", () =>
+        {
+            var localKits = BattleBench.Kits(catalog);
+            var baseSetup = BattleBench.Begin(
+                MakeMatchup("self-test-iso", Human(localKits.First(k => k.Book.Class == "fire"), new Tier("筑基", 5)),
+                    Human(localKits.First(k => k.Book.Class == "sword"), new Tier("筑基", 5))).Slots,
+                BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
+
+            var playerUnit = baseSetup.Units.First(u => u.IsPlayer);
+            var enemyHuman = baseSetup.Units.First(u => u.Team != playerUnit.Team);
+            var origBrain = enemyHuman.Brain ?? baseSetup.Brain;
+
+            var beastSpec = new UnitSpec
+            {
+                Id = enemyHuman.Spec.Id,
+                Actor = UnitActor.Static,
+                Height = enemyHuman.Spec.Height,
+                Speed = enemyHuman.Spec.Speed,
+                Hover = enemyHuman.Spec.Hover,
+                Skills = enemyHuman.Spec.Skills,
+                Behavior = enemyHuman.Spec.Behavior,
+                Pounce = enemyHuman.Spec.Pounce
+            };
+            var enemyWildBeast = enemyHuman with
+            {
+                Id = "foe.wild",
+                IsPlayer = false,
+                OwnerId = null,
+                Principal = false,
+                Spec = beastSpec,
+                Brain = origBrain with { LeadMin = 0.7, LeadMax = 0.9, PlantToCast = true }
+            };
+            var enemyNpcBeast = enemyWildBeast with { Id = "foe.npc_beast", OwnerId = "npc.owner" };
+            var playerBeast = enemyWildBeast with { Id = "ally.pet", Team = playerUnit.Team, OwnerId = playerUnit.Id };
+            var enemyPuppet = enemyHuman with { Id = "foe.puppet", Principal = false };
+
+            bool prevEnabled = ModConfig.Current.Enabled;
+            bool prevPet = ModConfig.Current.SmartPetAi;
+            bool prevAlly = ModConfig.Current.SmartAllyAi;
+            try
+            {
+                ModConfig.Current.Enabled = true;
+                ModConfig.Current.SmartPetAi = true;
+                ModConfig.Current.SmartAllyAi = true;
+
+                var testSetup = baseSetup with
+                {
+                    Units = new[] { playerUnit, playerBeast, enemyHuman, enemyWildBeast, enemyNpcBeast },
+                    Summons = new Dictionary<string, IReadOnlyList<UnitStart>>
+                    {
+                        [enemyHuman.Id] = new[] { enemyPuppet }
+                    }
+                };
+                var world = new CombatWorld(testSetup);
+                var outSetup = (CombatSetup)AccessTools.Field(typeof(CombatWorld), "_setup")!.GetValue(world)!;
+                var outWild = outSetup.Units.First(u => u.Id == "foe.wild").Brain!;
+                var outNpcBeast = outSetup.Units.First(u => u.Id == "foe.npc_beast").Brain!;
+                var outEnemyHuman = outSetup.Units.First(u => u.Id == enemyHuman.Id).Brain!;
+                var outEnemyPuppet = outSetup.Summons[enemyHuman.Id][0].Brain!;
+                var outPlayerBeast = outSetup.Units.First(u => u.Id == "ally.pet").Brain!;
+
+                bool isolated = outWild.LeadMin == 0.7 && outWild.PlantToCast
+                    && outNpcBeast.LeadMin == 0.7 && outNpcBeast.PlantToCast
+                    && outEnemyHuman.LeadMin == origBrain.LeadMin
+                    && outEnemyPuppet.LeadMin == origBrain.LeadMin
+                    && outPlayerBeast.LeadMin == 0.2 && !outPlayerBeast.PlantToCast;
+
+                var npcOnlySetup = testSetup with
+                {
+                    Units = new[] { enemyHuman with { Team = 0 }, enemyWildBeast },
+                    Summons = new Dictionary<string, IReadOnlyList<UnitStart>>()
+                };
+                var npcWorld = new CombatWorld(npcOnlySetup);
+                var npcUnits = (System.Collections.IList)AccessTools.Field(typeof(CombatWorld), "_units")!.GetValue(npcWorld)!;
+                var npcUnit = npcUnits[0]!;
+                bool noPlayerLeak = !SmartPetAi.IsRuntimeAlliedCompanion(npcUnit, npcOnlySetup);
+
+                return (isolated && noPlayerLeak,
+                    $"wildLead={outWild.LeadMin}, npcBeastLead={outNpcBeast.LeadMin}, petLead={outPlayerBeast.LeadMin}, petNoPlant={!outPlayerBeast.PlantToCast}, noPlayerLeak={noPlayerLeak}");
+            }
+            finally
+            {
+                ModConfig.Current.Enabled = prevEnabled;
+                ModConfig.Current.SmartPetAi = prevPet;
+                ModConfig.Current.SmartAllyAi = prevAlly;
+            }
         });
     }
 }

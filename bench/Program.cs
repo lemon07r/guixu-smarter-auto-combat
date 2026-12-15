@@ -44,7 +44,7 @@ internal static partial class Program
 
     private const int DefaultSeedBase = 10001;
     private sealed record Options(HashSet<string> Selected, int? Seeds, int SeedBase,
-        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool SelfTest, bool Help);
+        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool SelfTest, bool PetBench, bool PetSweep, bool Help);
     private sealed record Matchup(string Foe, BattleBenchSlot[] Slots);
     private readonly record struct FightStats(bool Won, double Seconds, double HpPct, double FocusPct,
         double EnemyHpPct, int Kills, int PillsTaken);
@@ -110,6 +110,9 @@ internal static partial class Program
         if (options.SelfTest)
             return RunSelfTest(catalog, schoolKits);
 
+        if (options.PetBench || options.PetSweep)
+            return PetBench.RunPetBench(catalog, options.Seeds ?? 16, options.SeedBase, options.PetSweep);
+
         ModConfig.Current.Enabled = true;
         ModConfig.Current.UsePills = true;
         ModConfig.Current.UseTalismans = true;
@@ -144,7 +147,7 @@ internal static partial class Program
         int? seeds = null;
         int? seedBase = null;
         string? csvPath = null;
-        bool quick = false, smartOnly = false, legacy = false, selfTest = false, help = false;
+        bool quick = false, smartOnly = false, legacy = false, selfTest = false, petBench = false, petSweep = false, help = false;
         for (int i = 0; i < args.Length; i++)
         {
             string flag = args[i];
@@ -180,6 +183,8 @@ internal static partial class Program
                 case "--smart-only": smartOnly = true; break;
                 case "--legacy": legacy = true; break;
                 case "--self-test": selfTest = true; break;
+                case "--pet-bench": petBench = true; break;
+                case "--pet-sweep": petSweep = true; break;
                 case "--help": case "-h": help = true; break;
                 default: throw new ArgumentException($"Unknown flag: '{flag}'.");
             }
@@ -191,7 +196,7 @@ internal static partial class Program
         if (legacy && customRun)
             throw new ArgumentException("--legacy preserves historical suites, seeds and A/B runs; only --csv can customize its output.");
 
-        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, selfTest, help);
+        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, selfTest, petBench, petSweep, help);
     }
 
     private static void PrintUsage()

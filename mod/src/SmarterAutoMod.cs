@@ -57,6 +57,15 @@ public static class SmarterAutoMod
             Console.WriteLine("GUIXU_SMARTER_AUTO_GIFTS_DISABLED: " + ex.Message);
         }
 
+        try
+        {
+            AutoPet.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_PET_DISABLED: " + ex.Message);
+        }
+
         Console.WriteLine("GUIXU_SMARTER_AUTO_READY: " + context.ModId);
     }
 

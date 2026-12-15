@@ -6,7 +6,13 @@
   "allowAutoFlee": false,
   "autoTame": false,
   "autoChat": false,
+  "autoPet": false,
+  "autoCollectBeastBasket": false,
+  "petCareReminders": true,
+  "smartPetAi": true,
+  "smartAllyAi": false,
   "economyMode": "off",
+  "manaEconomyMode": "off",
   "economyLiftHpPct": 75,
   "hotkey": "F8"
 }

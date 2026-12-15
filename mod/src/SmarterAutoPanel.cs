@@ -103,7 +103,7 @@ internal static class SmarterAutoPanel
         header.AddThemeConstantOverride("separation", 12);
         _body.AddChild(header);
 
-        var title = MakeLabel("Smarter Auto Combat, Chat & Gifts / 智能自动战斗·闲谈·收礼", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        var title = MakeLabel("Smarter Combat AI & QoL / 智能战斗AI与便捷功能", UiType.Tier.Title, InkSkin.Rooms.Gold);
         UiType.Wrap(title);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;
@@ -130,6 +130,8 @@ internal static class SmarterAutoPanel
 
         var cfg = ModConfig.Current;
         AddToggle("Smart Auto AI / 智能自动战斗 AI", cfg.Enabled, v => cfg.Enabled = v);
+        AddToggle("Smart Spirit Beast AI / 灵兽智能战斗 AI", cfg.SmartPetAi, v => cfg.SmartPetAi = v);
+        AddToggle("Smart Companion & Puppet AI / 同伴与傀儡智能 AI", cfg.SmartAllyAi, v => cfg.SmartAllyAi = v);
         AddToggle("Auto-Start in Battle / 进战自动开启", cfg.AutoStartInBattle, v => cfg.AutoStartInBattle = v);
         AddToggle("Use Healing & Mana Pills / 自动服丹", cfg.UsePills, v => cfg.UsePills = v);
         AddToggle("Use Talismans / 自动用符", cfg.UseTalismans, v => cfg.UseTalismans = v);
@@ -189,6 +191,69 @@ internal static class SmarterAutoPanel
             _body.AddChild(chatNow);
         }
         _body.AddChild(MakeLabel("Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI).",
+            UiType.Tier.Caption, InkSkin.Rooms.Muted));
+
+        _body.AddChild(new HSeparator());
+        AddToggle("Auto-Pet Beasts in Cave / 回洞府自动抚摸灵兽", cfg.AutoPet, v => cfg.AutoPet = v);
+        AddToggle("Auto-Collect Garden Basket / 自动收取灵兽园储物篮", cfg.AutoCollectBeastBasket, v => cfg.AutoCollectBeastBasket = v);
+        AddToggle("Pet Care Reminders / 灵兽照料提醒", cfg.PetCareReminders, v => cfg.PetCareReminders = v);
+        if (AutoPet.TrySummarize(_host) is { } petSummary)
+        {
+            string petLine = UiText.English
+                ? $"Beast Garden: {(petSummary.AtHome ? "At Cave" : "Away")} · Pettable: {petSummary.PettableCount} · Basket: {petSummary.BasketCount}/{petSummary.BasketCap}"
+                : $"灵兽园：{(petSummary.AtHome ? "洞府中" : "外出中")} · 可抚摸 {petSummary.PettableCount} 只 · 储物篮 {petSummary.BasketCount}/{petSummary.BasketCap}";
+            _body.AddChild(MakeLabel(petLine, UiType.Tier.Body, InkSkin.Rooms.Gold));
+
+            if (cfg.PetCareReminders && petSummary.Alerts.Count > 0)
+            {
+                _body.AddChild(MakeLabel(string.Join(" · ", petSummary.Alerts), UiType.Tier.Caption, InkSkin.Rooms.Gold));
+            }
+
+            if (petSummary.AtHome)
+            {
+                var petRow = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                petRow.AddThemeConstantOverride("separation", 10);
+                _body.AddChild(petRow);
+
+                var petNowBtn = new Button
+                {
+                    Text = UiText.English ? $"Pet All Now ({petSummary.PettableCount})" : $"立即抚摸全部 ({petSummary.PettableCount})",
+                    Disabled = petSummary.PettableCount == 0,
+                    FocusMode = Control.FocusModeEnum.None,
+                    CustomMinimumSize = new Vector2(0f, 54f),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+                };
+                UiType.Apply(petNowBtn, UiType.Tier.Action);
+                InkSkin.VenueButton(petNowBtn);
+                petNowBtn.Pressed += () =>
+                {
+                    if (_host != null) AutoPet.RunPetAllNow(_host);
+                    Rebuild();
+                };
+                petRow.AddChild(petNowBtn);
+
+                var basketBtn = new Button
+                {
+                    Text = UiText.English ? $"Collect Basket ({petSummary.BasketCount})" : $"收取储物篮 ({petSummary.BasketCount})",
+                    Disabled = petSummary.BasketCount == 0,
+                    FocusMode = Control.FocusModeEnum.None,
+                    CustomMinimumSize = new Vector2(0f, 54f),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+                };
+                UiType.Apply(basketBtn, UiType.Tier.Action);
+                InkSkin.VenueButton(basketBtn);
+                basketBtn.Pressed += () =>
+                {
+                    if (_host != null) AutoPet.RunCollectBasketNow(_host);
+                    Rebuild();
+                };
+                petRow.AddChild(basketBtn);
+            }
+        }
+        _body.AddChild(MakeLabel(
+            UiText.English
+                ? "Auto-Pet: on arriving at your cave or completing time-advancing activities in cave (crafting, seclusion, study, rest), pets all eligible garden beasts (0 days, 0 cost)."
+                : "自动抚摸：回到洞府或在洞府内完成耗时活动（炼制、闭关、研习、休养等）后，自动抚摸所有可互动的园中灵兽（不耗时、零消耗）。",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
         if (AutoGifts.CanRunNow(_host) && AutoGifts.TrySummarize(_host) is { } giftSummary)

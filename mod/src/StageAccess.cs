@@ -32,6 +32,7 @@ internal static class StageAccess
     public static Func<object, double> SinceStruck { get; private set; } = _ => double.PositiveInfinity;
     public static Func<object, Array> SkillsArray { get; private set; } = _ => Array.Empty<object>();
     public static Func<object, object?> Dodging { get; private set; } = _ => null;
+    public static Func<object, object?> Master { get; private set; } = _ => null;
     public static Func<object, string, int> StacksOf { get; private set; } = (_, _) => 0;
     public static Action<object, int> SetShineSlot { get; private set; } = (_, _) => { };
 
@@ -86,6 +87,7 @@ internal static class StageAccess
             SinceStruck = PropGetter<double>(UnitStateType, "SinceStruck");
             SkillsArray = PropGetter<Array>(UnitStateType, "Skills");
             Dodging = BoxedPropGetter(UnitStateType, "Dodging");
+            Master = ObjPropGetter(UnitStateType, "Master");
             StacksOf = InstanceFunc1<string, int>(UnitStateType, "StacksOf");
             SetShineSlot = PropSetter<int>(UnitStateType, "ShineSlot");
 

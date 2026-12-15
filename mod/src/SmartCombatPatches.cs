@@ -50,6 +50,12 @@ public static class SmartCombatPatches
             postfix: nameof(WantsPillPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsOut"),
             prefix: nameof(WantsOutPrefix));
+        PatchMethod(harmony, AccessTools.Method(brains, "TryPursue"),
+            prefix: nameof(TryPursuePrefix));
+        PatchMethod(harmony, AccessTools.Method(brains, "RunDown"),
+            prefix: nameof(RunDownPrefix));
+        PatchMethod(harmony, AccessTools.Method(brains, "MoveIntent"),
+            prefix: nameof(MoveIntentPrefix));
         try
         {
             SmartTaming.Apply(harmony);
@@ -114,6 +120,9 @@ public static class SmartCombatPatches
                 return;
             }
 
+            var playerUnit = setup.Units.First(u => u.IsPlayer);
+            int playerTeam = playerUnit.Team;
+            string playerId = playerUnit.Id;
             bool beastsOnly = IsBeastsOnly(setup);
 
             var tunedUnits = new UnitStart[setup.Units.Count];
@@ -125,12 +134,33 @@ public static class SmartCombatPatches
                     var baseBrain = u.Brain ?? setup.Brain;
                     tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, beastsOnly) };
                 }
+                else if (ModConfig.Current.SmartPetAi && SmartPetAi.IsPlayerBeast(u, playerTeam, playerId))
+                {
+                    var baseBrain = u.Brain ?? setup.Brain;
+                    tunedUnits[i] = u with { Brain = SmartPetAi.TuneForBeast(baseBrain) };
+                }
+                else if (ModConfig.Current.SmartAllyAi && SmartPetAi.IsAlliedCompanion(u, playerTeam))
+                {
+                    var baseBrain = u.Brain ?? setup.Brain;
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, beastsOnly) };
+                }
                 else
                 {
                     tunedUnits[i] = u;
                 }
             }
-            setup = setup with { Units = tunedUnits };
+
+            var tunedSummons = setup.Summons;
+            if (ModConfig.Current.SmartAllyAi && setup.Summons != null && setup.Summons.TryGetValue(playerId, out var playerSummons) && playerSummons.Count > 0)
+            {
+                BrainSpec defaultBrain = setup.Brain;
+                var nextSummons = new Dictionary<string, IReadOnlyList<UnitStart>>(setup.Summons, StringComparer.Ordinal);
+                nextSummons[playerId] = playerSummons
+                    .Select(s => s with { Brain = SmartPetAi.TuneForPuppet(s.Brain ?? defaultBrain) })
+                    .ToList();
+                tunedSummons = nextSummons;
+            }
+            setup = setup with { Units = tunedUnits, Summons = tunedSummons };
         }
         catch (Exception ex)
         {
@@ -198,14 +228,20 @@ public static class SmartCombatPatches
     // Also enforces the "use talismans" toggle and economy modes, since every skill candidate passes through Fits.
     private static void FitsPostfix(object self, int index, object target, CombatSetup setup, bool hurry, ref bool __result)
     {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (!ModConfig.Current.Enabled)
+        {
+            return;
+        }
+        bool isPlayer = StageAccess.IsPlayer(self);
+        bool isCompanion = !isPlayer && SmartPetAi.IsRuntimeAlliedCompanion(self, setup);
+        if (!isPlayer && !isCompanion)
         {
             return;
         }
         var skills = StageAccess.SkillsArray(self);
         var mine = StageAccess.SlotSpec(skills.GetValue(index)!);
         // Before beat fill, which can turn a vanilla "no" into "yes".
-        if (IsSkillBlocked(self, mine, setup))
+        if (isPlayer && IsSkillBlocked(self, mine, setup))
         {
             __result = false;
             return;
@@ -233,7 +269,7 @@ public static class SmartCombatPatches
             {
                 continue;
             }
-            if (IsSkillBlocked(self, spec, setup))
+            if (isPlayer && IsSkillBlocked(self, spec, setup))
             {
                 gated = true;
                 continue;
@@ -351,7 +387,15 @@ public static class SmartCombatPatches
 
     private static void EvadePostfix(object self, CombatSetup setup, ref Spot? __result, ref bool dash)
     {
-        if (!__result.HasValue || dash || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (!__result.HasValue || dash || !ModConfig.Current.Enabled)
+        {
+            return;
+        }
+        bool eligible = StageAccess.IsPlayer(self)
+            || (SmartPetAi.EnableDodge && SmartPetAi.IsRuntimePlayerBeast(self, setup))
+            || SmartPetAi.IsRuntimeAlliedCompanion(self, setup)
+            || SmartPetAi.IsRuntimeAlliedPuppet(self, setup);
+        if (!eligible)
         {
             return;
         }
@@ -402,17 +446,64 @@ public static class SmartCombatPatches
         }
     }
 
-    private static bool WantsOutPrefix(object self, ref bool __result)
+    private static bool WantsOutPrefix(object self, IEnumerable units, CombatSetup setup, ref bool __result)
     {
-        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (!ModConfig.Current.Enabled)
         {
             return true;
         }
-        if (!ModConfig.Current.AllowAutoFlee)
+        if (StageAccess.IsPlayer(self))
         {
-            __result = false;
+            if (!ModConfig.Current.AllowAutoFlee)
+            {
+                __result = false;
+                return false;
+            }
+            return true;
+        }
+        if (SmartPetAi.SuppressWantsOutWhenPlayerAlive && SmartPetAi.LowHpKitePct > 0.0 && SmartPetAi.IsRuntimePlayerBeast(self, setup))
+        {
+            var list = units as IReadOnlyList<object> ?? units.Cast<object>().ToList();
+            if (SmartPetAi.ShouldKiteDefensively(self, list, setup, out bool playerAlive) && playerAlive)
+            {
+                __result = false;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool TryPursuePrefix(object self, object target, IEnumerable units, CombatSetup setup, ref CombatCommand? __result)
+    {
+        if (!ModConfig.Current.Enabled || !SmartPetAi.IsRuntimePlayerBeast(self, setup)) return true;
+        var list = units as IReadOnlyList<object> ?? units.Cast<object>().ToList();
+        if (SmartPetAi.ShouldKiteDefensively(self, list, setup, out _))
+        {
+            __result = null;
             return false;
         }
         return true;
+    }
+
+    private static bool RunDownPrefix(object self, object target, IEnumerable units, CombatSetup setup, ref Spot? __result)
+    {
+        if (!ModConfig.Current.Enabled || !SmartPetAi.IsRuntimePlayerBeast(self, setup)) return true;
+        var list = units as IReadOnlyList<object> ?? units.Cast<object>().ToList();
+        if (SmartPetAi.ShouldKiteDefensively(self, list, setup, out _))
+        {
+            __result = null;
+            return false;
+        }
+        return true;
+    }
+
+    private static void MoveIntentPrefix(object self, IEnumerable units, CombatSetup setup, ref CompanionOrder? order)
+    {
+        if (!ModConfig.Current.Enabled || order != null || !SmartPetAi.IsRuntimePlayerBeast(self, setup)) return;
+        var list = units as IReadOnlyList<object> ?? units.Cast<object>().ToList();
+        if (SmartPetAi.ShouldKiteDefensively(self, list, setup, out bool playerAlive) && playerAlive)
+        {
+            order = CompanionOrder.Back;
+        }
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.7.0 (game 1.0.1)
+
+- **Renamed Mod**: Updated display title to **Smarter Combat AI & QoL / 智能战斗AI与便捷功能** (`id: "smarter.auto_combat"` and `workshopId: "3850344539"` unchanged for seamless updates).
+- **Spirit Beast Combat AI (`smartPetAi`, default `true`)**:
+  - Empirically tuned player-owned Spirit Beast `BrainSpec` via `BeastCombatRules.CompanionSide` + `CombatService.Begin` benchmarks (`LeadMin/Max: 0.2..0.3`, `OpenMin/Max: 0.0`, `PlantToCast: false`, `RepickMin/Max: 0.6..0.9`, `DodgeCDMin/Max: 0.8..1.2`, `AimJitter: 0.04`).
+  - Training sweep (12 seeds): Pet survival `34.7% -> 52.8% (+18.1pp)`, Player survival `27.1% -> 41.7% (+14.6pp)`, Pet remaining HP `18.1% -> 27.9% (+9.8pp)`, Pet damage `1386 -> 1639 (+18.3%)`.
+  - Independent 24-seed validation: strong gains across melee, ranged, no-dodge, group (`37.5% -> 72.9%`, `+35.4pp`), and decisive-stance (`37.5% -> 83.3%`, `+45.8pp`) scenarios. Strictly isolated from enemy wild beasts and enemy NPC beasts.
+- **Cave Auto-Petting & Pet Care QoL (`F8` panel + `config.json`)**:
+  - **Auto-Pet (`autoPet`, opt-in, default `false`)**: Automatically pets all eligible garden beasts (`0` days, `0` cost, skips maxed affinity `100`, away, dead, or already petted today) on cave entry and after any time-advancing cave activity (crafting, seclusion, refining, studying, resting) via `LocationScreen._Ready` + `GameBootstrap.AdoptSim` + `AdoptWorld`.
+  - **Auto-Collect Garden Basket (`autoCollectBeastBasket`, opt-in, default `false`)**: Automatically collects Beast Garden basket items into inventory on cave arrival / activity completion, plus a manual **Collect Basket** button.
+  - **Pet Care Reminders (`petCareReminders`, default `true`)**: Surfaces alerts in `F8` for near-full baskets (`>= 30/40`), hungry beasts without trough food, wounded beasts without trough medicine, pending awakenings, and ready expeditions, plus a manual **Pet All** button.
+- **Optional Allied Companion & Puppet AI (`smartAllyAi`, opt-in, default `false`)**: Applies tuned AI (`Repick` / `Lead` / `Beat` / `Dash` for human companions; `TuneForPuppet` for player summons) when enabled; kept opt-in after benchmarking showed lower companion/puppet survival in exchange for higher puppet damage.
+
 ## v0.6.5 (game 1.0.1)
 
 - **Mana Economy Mode (`灵力节约`, opt-in, off by default)**: Added an independent **Mana Economy** toggle (`manaEconomyMode`: `OFF` / `Easy Fights` / `Always`) in the `F8` panel and `config.json`.
