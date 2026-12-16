@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
 using Xgame.GodotPresentation.Bootstrap;
+using Xgame.GodotPresentation.Navigation;
+using Xgame.GodotPresentation.Ui;
 using Xgame.Infrastructure.Modding;
 
 namespace SmarterAutoCombat;
@@ -14,6 +16,7 @@ public static class SmarterAutoMod
     private static readonly HotkeyBinding DefaultHotkey = new(Key.F8, false, false, false, "F8");
     private static string? _cachedHotkeySpec;
     private static HotkeyBinding _cachedHotkey = DefaultHotkey;
+    private static bool _swallowRightRelease;
 
     internal static GameBootstrap? Host { get; private set; }
 
@@ -32,6 +35,16 @@ public static class SmarterAutoMod
             if (processMethod != null)
             {
                 harmony.Patch(processMethod, postfix: new HarmonyMethod(typeof(SmarterAutoMod), nameof(OnProcess)));
+            }
+            var rcbInput = AccessTools.Method(typeof(RightClickBack), nameof(RightClickBack._Input), new[] { typeof(InputEvent) });
+            if (rcbInput != null)
+            {
+                harmony.Patch(rcbInput, prefix: new HarmonyMethod(typeof(SmarterAutoMod), nameof(BeforeRightClickBackInput)));
+            }
+            var navMethod = AccessTools.Method(typeof(ScreenRouter), nameof(ScreenRouter.Navigate), new[] { typeof(ScreenId) });
+            if (navMethod != null)
+            {
+                harmony.Patch(navMethod, prefix: new HarmonyMethod(typeof(SmarterAutoMod), nameof(BeforeScreenNavigate)));
             }
         }
         catch (Exception ex)
@@ -181,5 +194,40 @@ public static class SmarterAutoMod
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_TICK_ERROR: " + ex.Message);
         }
+    }
+
+    private static bool BeforeRightClickBackInput(RightClickBack __instance, InputEvent __0)
+    {
+        if (_swallowRightRelease && __0 is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false })
+        {
+            _swallowRightRelease = false;
+            __instance.GetViewport()?.SetInputAsHandled();
+            return false;
+        }
+        if (!SmarterAutoPanel.IsOpen)
+        {
+            return true;
+        }
+        if (__0 is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            SmarterAutoPanel.Hide();
+            __instance.GetViewport()?.SetInputAsHandled();
+            return false;
+        }
+        if (__0 is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }
+            && UiPreferences.Current.RightClickBack)
+        {
+            SmarterAutoPanel.Hide();
+            _swallowRightRelease = true;
+            __instance.GetViewport()?.SetInputAsHandled();
+            return false;
+        }
+        return true;
+    }
+
+    private static void BeforeScreenNavigate()
+    {
+        _swallowRightRelease = false;
+        SmarterAutoPanel.Hide();
     }
 }

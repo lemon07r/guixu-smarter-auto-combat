@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.1 (game 1.0.2)
+
+- **v1.0.2 Compatibility Verified**: Verified all combat AI (`Brains.cs`, `CombatWorld.cs`, `Lifesaver.cs`), Auto-Chat, Auto-Gifts (`CommsPanel` coexists cleanly with v1.0.2's native Pending Gifts tab while preserving unique bagless **Sell All Gifts**), and Auto-Pet hooks against game **v1.0.2** (`30/30` self-tests and `ModCode.Load` pass with `0` problems).
+- **Responsive `F8` Panel & Reliable Dismissal**:
+  - Upgraded `SmarterAutoPanel` to a viewport-anchored modal with a pinned non-scrolling header (`×` close button always accessible), dimmed backdrop (click outside to close), `ScrollMode.Auto`, `Escape` / `RightClickBack` closing, and auto-hide on `ScreenRouter.Navigate`.
+
 ## v0.7.0 (game 1.0.1)
 
 - **Renamed Mod**: Updated display title to **Smarter Combat AI & QoL / 智能战斗AI与便捷功能** (`id: "smarter.auto_combat"` and `workshopId: "3850344539"` unchanged for seamless updates).

@@ -8,30 +8,46 @@ namespace SmarterAutoCombat;
 internal static class SmarterAutoPanel
 {
     private static CanvasLayer? _layer;
+    private static ColorRect? _backdrop;
     private static PanelContainer? _panel;
     private static VBoxContainer? _body;
     private static GameBootstrap? _host;
     private static AutoGifts.GiftBatchResult? _lastGiftResult;
     private static bool _sellArmed;
 
+    public static bool IsOpen => _layer != null && GodotObject.IsInstanceValid(_layer) && _layer.Visible;
+
+    public static void Hide()
+    {
+        if (_layer != null && GodotObject.IsInstanceValid(_layer))
+        {
+            _layer.Visible = false;
+        }
+        if (_panel != null && GodotObject.IsInstanceValid(_panel))
+        {
+            _panel.Visible = false;
+        }
+        _sellArmed = false;
+        _lastGiftResult = null;
+    }
+
     public static void Toggle(GameBootstrap host)
     {
         _host = host;
         EnsureBuilt(host);
-        if (_panel == null)
+        if (_layer == null || _panel == null)
         {
             return;
         }
-        if (_panel.Visible)
+        if (IsOpen)
         {
-            _panel.Visible = false;
-            _sellArmed = false;
-            _lastGiftResult = null;
+            Hide();
             return;
         }
         _sellArmed = false;
         _lastGiftResult = null;
         Rebuild();
+        _layer.Visible = true;
         _panel.Visible = true;
     }
 
@@ -42,8 +58,25 @@ internal static class SmarterAutoPanel
             return;
         }
 
-        var layer = new CanvasLayer { Name = "SmarterAutoLayer", Layer = 141 };
+        var layer = new CanvasLayer { Name = "SmarterAutoLayer", Layer = 141, Visible = false };
         host.AddChild(layer);
+
+        var backdrop = new ColorRect
+        {
+            Color = new Color(0f, 0f, 0f, 0.55f),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
+        backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        backdrop.GuiInput += ev =>
+        {
+            if (ev is InputEventMouseButton mb && mb.Pressed
+                && (mb.ButtonIndex == MouseButton.Left || mb.ButtonIndex == MouseButton.Right))
+            {
+                Hide();
+                backdrop.GetViewport()?.SetInputAsHandled();
+            }
+        };
+        layer.AddChild(backdrop);
 
         var theme = new Theme { DefaultFontSize = UiType.Size(UiType.Tier.Body) };
         if (UiFonts.Body != null)
@@ -53,36 +86,73 @@ internal static class SmarterAutoPanel
 
         var panel = new PanelContainer
         {
-            Visible = false,
+            Visible = true,
             Theme = theme,
             MouseFilter = Control.MouseFilterEnum.Stop,
-            AnchorLeft = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorBottom = 0.5f,
-            OffsetLeft = -440f,
-            OffsetRight = 440f,
-            OffsetTop = -420f,
-            OffsetBottom = 420f
+            ClipContents = true,
+            AnchorLeft = 0.18f,
+            AnchorRight = 0.82f,
+            AnchorTop = 0.07f,
+            AnchorBottom = 0.93f,
+            OffsetLeft = 0f,
+            OffsetRight = 0f,
+            OffsetTop = 0f,
+            OffsetBottom = 0f
         };
         panel.AddThemeStyleboxOverride("panel", InkSkin.SharedPanel());
-        layer.AddChild(panel);
+        backdrop.AddChild(panel);
 
         var padding = new MarginContainer();
         padding.AddThemeConstantOverride("margin_left", 36);
-        padding.AddThemeConstantOverride("margin_top", 28);
+        padding.AddThemeConstantOverride("margin_top", 24);
         padding.AddThemeConstantOverride("margin_right", 36);
-        padding.AddThemeConstantOverride("margin_bottom", 28);
+        padding.AddThemeConstantOverride("margin_bottom", 24);
         panel.AddChild(padding);
 
-        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        padding.AddChild(scroll);
+        var outer = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        outer.AddThemeConstantOverride("separation", 12);
+        padding.AddChild(outer);
+
+        var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        header.AddThemeConstantOverride("separation", 12);
+        outer.AddChild(header);
+
+        var title = MakeLabel("Smarter Combat AI & QoL / 智能战斗AI与便捷功能", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        title.ClipText = true;
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        title.VerticalAlignment = VerticalAlignment.Center;
+        header.AddChild(title);
+
+        var close = new Button
+        {
+            Text = "×",
+            FocusMode = Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(64f, 64f),
+            TooltipText = UiText.English ? "Close (Esc / Click outside)" : "关闭 (Esc / 点击空白处)"
+        };
+        UiType.Apply(close, UiType.Tier.Title);
+        InkSkin.VenueButton(close);
+        close.Pressed += Hide;
+        header.AddChild(close);
+
+        outer.AddChild(new HSeparator());
+
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto
+        };
+        outer.AddChild(scroll);
 
         var body = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 14);
         scroll.AddChild(body);
 
         _layer = layer;
+        _backdrop = backdrop;
         _panel = panel;
         _body = body;
     }
@@ -98,35 +168,6 @@ internal static class SmarterAutoPanel
             _body.RemoveChild(child);
             child.QueueFree();
         }
-
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 12);
-        _body.AddChild(header);
-
-        var title = MakeLabel("Smarter Combat AI & QoL / 智能战斗AI与便捷功能", UiType.Tier.Title, InkSkin.Rooms.Gold);
-        UiType.Wrap(title);
-        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        title.VerticalAlignment = VerticalAlignment.Center;
-        header.AddChild(title);
-
-        var close = new Button
-        {
-            Text = "×",
-            FocusMode = Control.FocusModeEnum.None,
-            CustomMinimumSize = new Vector2(48f, 48f)
-        };
-        UiType.Apply(close, UiType.Tier.Title);
-        InkSkin.VenueButton(close);
-        close.Pressed += () =>
-        {
-            if (_panel != null && GodotObject.IsInstanceValid(_panel))
-            {
-                _panel.Visible = false;
-            }
-        };
-        header.AddChild(close);
-
-        _body.AddChild(new HSeparator());
 
         var cfg = ModConfig.Current;
         AddToggle("Smart Auto AI / 智能自动战斗 AI", cfg.Enabled, v => cfg.Enabled = v);
@@ -179,10 +220,7 @@ internal static class SmarterAutoPanel
             InkSkin.VenueButton(chatNow);
             chatNow.Pressed += () =>
             {
-                if (_panel != null && GodotObject.IsInstanceValid(_panel))
-                {
-                    _panel.Visible = false;
-                }
+                Hide();
                 if (_host != null)
                 {
                     AutoChat.RunNow(_host);
