@@ -232,6 +232,7 @@ internal static class AutoChat
         if (RecollectionLocks.Active(context)
             || context.World.IsBusy?.Invoke() == true
             || context.World.GetPendingChoice() != null
+            || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
             || context.Combat.PendingBattle() != null)
         {
             return false;
@@ -311,6 +312,7 @@ internal static class AutoChat
                 bool busy = context.World.IsBusy?.Invoke() == true
                     || (ui != null && (ui.IsPanelOpen || ui.IsPopupOpen))
                     || context.World.GetPendingChoice() != null
+                    || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
                     || context.Combat.PendingBattle() != null
                     || (isOrphanage && _orphBusy.GetValue(screen) is true);
                 if (!busy)
@@ -326,6 +328,7 @@ internal static class AutoChat
         }
         else if (context.World.IsBusy?.Invoke() == true
             || context.World.GetPendingChoice() != null
+            || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
             || context.Combat.PendingBattle() != null
             || (isOrphanage && _orphBusy.GetValue(screen) is true)
             || (screen is EastRidgeMapScreen && _mapJourneyInProgress.GetValue(screen) is true))
@@ -372,6 +375,7 @@ internal static class AutoChat
                         || (ui != null && (ui.IsPanelOpen || ui.IsPopupOpen))
                         || context.World.IsBusy?.Invoke() == true
                         || context.World.GetPendingChoice() != null
+                        || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
                         || context.Combat.PendingBattle() != null)
                     {
                         break;

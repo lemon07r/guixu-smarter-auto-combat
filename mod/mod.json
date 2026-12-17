@@ -3,9 +3,9 @@
   "name": "智能战斗AI与便捷功能",
   "nameEn": "Smarter Combat AI & QoL",
   "author": "lemon07r",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "增强玩家端（全 14 流派）与我方灵兽的自动战斗 AI，并集成洞府自动抚摸/收菜、宠物照料提醒、可选队友/战傀 AI、耗材/灵力节约、自动收服、自动闲谈与通讯灵符一键收礼/折现（按 F8 打开设置，可在 config.json 自定义）。仅作用于己方，不增强敌方 AI、不改动技能数值、保留手动操作。\n\nUpgrades player-side auto-combat AI across all 14 schools plus allied Spirit Beast combat AI, and adds Cave Auto-Petting, Auto-Collect Garden Basket, Pet Care Reminders, optional Allied Companion/Puppet AI, Consumable & Mana Economy Modes, Auto-Tame, Auto-Chat, and Comms Gifts Accept All / Sell All. Press F8 to configure (customizable in config.json). Player-side only; enemy AI and skill balance untouched.\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
-  "gameVersion": "1.0.2",
+  "gameVersion": "1.1.0",
   "dependencies": [],
   "workshopId": "3850344539"
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.2 (game 1.1.0)
+
+- **v1.1.0 Compatibility & Rebuild**: Rebuilt against game **v1.1.0** (`WorldCharacter`/`WorldSnapshot` constructor ABI update, `CombatSetup.CritBase`, Demon Beast & method balance changes) and bumped `gameVersion` to `1.1.0`.
+- **AutoPet Basket Quantity & Busy Guards**: Fixed `AutoPet` basket count/alerts to sum item stack quantities (`BasketItems.Sum(s => s.Quantity)`) against `BeastGardenModel.BasketCap` rather than counting stacks against hardcoded `40`; added v1.1.0 `GetSeclusionBreakthroughAsk` and manual busy/recollection guards across `AutoPet`, `AutoChat`, and `AutoGifts`.
+
 ## v0.7.1 (game 1.0.2)
 
 - **v1.0.2 Compatibility Verified**: Verified all combat AI (`Brains.cs`, `CombatWorld.cs`, `Lifesaver.cs`), Auto-Chat, Auto-Gifts (`CommsPanel` coexists cleanly with v1.0.2's native Pending Gifts tab while preserving unique bagless **Sell All Gifts**), and Auto-Pet hooks against game **v1.0.2** (`30/30` self-tests and `ModCode.Load` pass with `0` problems).

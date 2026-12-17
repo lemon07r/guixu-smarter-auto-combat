@@ -525,6 +525,7 @@ internal static class AutoGifts
         if (RecollectionLocks.Active(context)
             || context.World.IsBusy?.Invoke() == true
             || context.World.GetPendingChoice() != null
+            || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
             || context.Combat.PendingBattle() != null)
         {
             return false;

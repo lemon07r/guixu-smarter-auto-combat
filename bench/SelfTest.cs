@@ -684,7 +684,7 @@ internal static partial class Program
                 && afterBeast.PettedDay == now.TotalDays
                 && nextDayFound.Count == 2 // b.elig and b.done both reset next day
                 && awayFound.Count == 0
-                && basketOutcome.CollectedCount == 1
+                && basketOutcome.CollectedCount == 2
                 && (basketOutcome.FinalWorld.BeastGarden?.Basket?.Count ?? 0) == 0
                 && alerts.Count > 0;
 
@@ -778,6 +778,24 @@ internal static partial class Program
                 ModConfig.Current.SmartPetAi = prevPet;
                 ModConfig.Current.SmartAllyAi = prevAlly;
             }
+        });
+
+        check("AutoPet basket alerts count summed stack quantities against BasketCap", () =>
+        {
+            var baseWorld = BuildWorld(playerBase, Array.Empty<PlayerLetter>());
+            var singleStacks = Enumerable.Range(0, 15)
+                .Select(i => new ItemStack($"item.test_{i}", 1))
+                .ToArray();
+            var doubleStacks = Enumerable.Range(0, 15)
+                .Select(i => new ItemStack($"item.test_{i}", 2))
+                .ToArray();
+            var wLow = baseWorld with { BeastGarden = new BeastGardenState(Repaired: true, Basket: singleStacks) };
+            var wHigh = baseWorld with { BeastGarden = new BeastGardenState(Repaired: true, Basket: doubleStacks) };
+
+            var lowAlerts = AutoPet.GetPetCareAlerts(wLow, catalog);
+            var highAlerts = AutoPet.GetPetCareAlerts(wHigh, catalog);
+            bool ok = lowAlerts.Count == 0 && highAlerts.Any(a => a.Contains($"30/{catalog.BeastTamingModel.Garden.BasketCap}"));
+            return (ok, $"low={lowAlerts.Count}, high=[{string.Join("; ", highAlerts)}]");
         });
     }
 }

@@ -158,10 +158,7 @@ public static class AutoPet
             var screen = router == null ? null : _routerCurrentScreen.GetValue(router) as ScreenController;
             if (context == null) return;
 
-            bool busy = (context.World.IsBusy?.Invoke() ?? false)
-                || context.World.GetPendingChoice() != null
-                || context.Combat.PendingBattle() != null
-                || RecollectionLocks.Active(context);
+            bool busy = IsContextBusy(context);
 
             if (!busy && screen is LocationScreen locScreen && GodotObject.IsInstanceValid(locScreen))
             {
@@ -196,7 +193,7 @@ public static class AutoPet
                 ? FindPettableBeasts(world, context.Content, out _)
                 : new List<BeastCompanion>();
             int basketCount = ModConfig.Current.AutoCollectBeastBasket
-                ? (world.BeastGarden?.BasketItems?.Count ?? 0)
+                ? BasketHeldCount(world)
                 : 0;
 
             if (pettable.Count == 0 && basketCount == 0) return;
@@ -284,9 +281,9 @@ public static class AutoPet
             || world.PlayerHovering
             || world.RealmRun != null)
         {
-            return new CollectBasketOutcome(world, 0, world.BeastGarden?.BasketItems?.Count ?? 0, null);
+            return new CollectBasketOutcome(world, 0, BasketHeldCount(world), null);
         }
-        int before = world.BeastGarden?.BasketItems?.Count ?? 0;
+        int before = BasketHeldCount(world);
         if (before <= 0)
         {
             return new CollectBasketOutcome(world, 0, 0, null);
@@ -299,9 +296,22 @@ public static class AutoPet
             return new CollectBasketOutcome(world, 0, before, outcome.Message);
         }
 
-        int after = outcome.World.BeastGarden?.BasketItems?.Count ?? 0;
+        int after = BasketHeldCount(outcome.World);
         return new CollectBasketOutcome(outcome.World, Math.Max(0, before - after), after, after > 0 ? outcome.Message : null);
     }
+
+    private static int BasketHeldCount(WorldSnapshot world)
+        => world.BeastGarden?.BasketItems?.Sum(s => Math.Max(0, s.Quantity)) ?? 0;
+
+    private static int BasketCapOf(IContentCatalog content)
+        => Math.Max(1, content.BeastTamingModel.Garden.BasketCap);
+
+    private static bool IsContextBusy(ScreenContext context)
+        => (context.World.IsBusy?.Invoke() ?? false)
+            || context.World.GetPendingChoice() != null
+            || context.World.GetSeclusionBreakthroughAsk?.Invoke() != null
+            || context.Combat.PendingBattle() != null
+            || RecollectionLocks.Active(context);
 
     public static IReadOnlyList<string> GetPetCareAlerts(WorldSnapshot world, IContentCatalog content)
     {
@@ -309,12 +319,14 @@ public static class AutoPet
         var garden = world.BeastGarden;
         if (garden != null)
         {
-            int basketCount = garden.BasketItems?.Count ?? 0;
-            if (basketCount >= 30)
+            int basketCount = BasketHeldCount(world);
+            int cap = BasketCapOf(content);
+            int warnAt = Math.Max(1, (cap * 3) / 4);
+            if (basketCount >= warnAt)
             {
                 alerts.Add(IsEnglish
-                    ? $"Garden basket nearly full ({basketCount}/40)"
-                    : $"灵兽园储物篮将满（{basketCount}/40）");
+                    ? $"Garden basket nearly full ({basketCount}/{cap})"
+                    : $"灵兽园储物篮将满（{basketCount}/{cap}）");
             }
         }
 
@@ -367,7 +379,7 @@ public static class AutoPet
         if (host == null || !EnsureBound()) return false;
         var router = _bootstrapRouter.GetValue(host) as ScreenRouter;
         var context = router == null ? null : _routerContext.GetValue(router) as ScreenContext;
-        if (context == null) return false;
+        if (context == null || IsContextBusy(context)) return false;
         WorldSnapshot? world = context.GetActiveWorld();
         if (world == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering || world.RealmRun != null) return false;
         string? home = FamilyBirths.PlayerHome(world, context.Content);
@@ -387,8 +399,8 @@ public static class AutoPet
         bool repaired = BeastGardenService.IsRepaired(world);
         int maxed = 0;
         var pettable = atHome ? FindPettableBeasts(world, context.Content, out maxed) : new List<BeastCompanion>();
-        int basketCount = world.BeastGarden?.BasketItems?.Count ?? 0;
-        const int cap = 40;
+        int basketCount = BasketHeldCount(world);
+        int cap = BasketCapOf(context.Content);
         var alerts = GetPetCareAlerts(world, context.Content);
 
         return new PetCareSummary(atHome, repaired, pettable.Count, maxed, basketCount, cap, alerts);
@@ -399,8 +411,9 @@ public static class AutoPet
         if (!GodotObject.IsInstanceValid(host) || !EnsureBound()) return;
         var router = _bootstrapRouter.GetValue(host) as ScreenRouter;
         var context = router == null ? null : _routerContext.GetValue(router) as ScreenContext;
-        WorldSnapshot? world = (_syncSocietyIntoWorld.Invoke(host, null) as WorldSnapshot) ?? context?.GetActiveWorld();
-        if (world == null || context == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering || world.RealmRun != null) return;
+        if (context == null || IsContextBusy(context)) return;
+        WorldSnapshot? world = (_syncSocietyIntoWorld.Invoke(host, null) as WorldSnapshot) ?? context.GetActiveWorld();
+        if (world == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering || world.RealmRun != null) return;
         RunBatchInternal(host, world, context.Content, doPet: true, doBasket: false, isManual: true);
     }
 
@@ -409,8 +422,9 @@ public static class AutoPet
         if (!GodotObject.IsInstanceValid(host) || !EnsureBound()) return;
         var router = _bootstrapRouter.GetValue(host) as ScreenRouter;
         var context = router == null ? null : _routerContext.GetValue(router) as ScreenContext;
-        WorldSnapshot? world = (_syncSocietyIntoWorld.Invoke(host, null) as WorldSnapshot) ?? context?.GetActiveWorld();
-        if (world == null || context == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering || world.RealmRun != null) return;
+        if (context == null || IsContextBusy(context)) return;
+        WorldSnapshot? world = (_syncSocietyIntoWorld.Invoke(host, null) as WorldSnapshot) ?? context.GetActiveWorld();
+        if (world == null || !world.PlayerCharacter.IsAlive || world.PlayerHovering || world.RealmRun != null) return;
         string? home = FamilyBirths.PlayerHome(world, context.Content);
         if (string.IsNullOrEmpty(home) || world.PlayerLocationId != home) return;
         RunBatchInternal(host, world, context.Content, doPet: false, doBasket: true, isManual: true);
