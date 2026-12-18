@@ -333,14 +333,16 @@ public static class AutoPet
         int hungryCount = 0;
         int injuredNoMedCount = 0;
         int awakeningReady = 0;
-        bool hasTroughFood = world.BeastTroughItems.Any(s => s.Quantity > 0 && content.Items.Find(s.ItemId) is ItemDefinition d && d.Category != "pill");
-        bool hasTroughMed = world.BeastTroughItems.Any(s => s.Quantity > 0 && content.Items.Find(s.ItemId) is ItemDefinition d && d.Category == "pill");
+        var speciesById = content.BeastCatalog.Species.ToDictionary(s => s.Id, StringComparer.Ordinal);
 
         foreach (BeastCompanion b in world.PlayerBeasts)
         {
             if (!b.IsAlive) continue;
-            if (BeastSatiety.Hungry(b, content) && !hasTroughFood) hungryCount++;
-            if (b.Injuries != null && b.Injuries.Count > 0 && !hasTroughMed) injuredNoMedCount++;
+            string? diet = speciesById.TryGetValue(b.SpeciesId, out BeastSpecies? sp) ? sp.Diet : null;
+            bool hasFoodForBeast = world.BeastTroughItems.Any(s => s.Quantity > 0
+                && (!string.IsNullOrEmpty(diet) ? BeastSatiety.ValueFor(s, diet, content) > 0 : BeastSatiety.ValueOf(s, content) > 0));
+            if (BeastSatiety.Hungry(b, content) && !hasFoodForBeast) hungryCount++;
+            if (b.Injuries != null && b.Injuries.Any(w => !BeastMedicine.TroughCures(world.BeastTroughItems, w, content))) injuredNoMedCount++;
             if (b.AwakeningPending) awakeningReady++;
         }
 

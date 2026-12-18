@@ -797,5 +797,38 @@ internal static partial class Program
             bool ok = lowAlerts.Count == 0 && highAlerts.Any(a => a.Contains($"30/{catalog.BeastTamingModel.Garden.BasketCap}"));
             return (ok, $"low={lowAlerts.Count}, high=[{string.Join("; ", highAlerts)}]");
         });
+
+        check("AutoPet trough food & medicine alerts use BeastSatiety/BeastMedicine rules", () =>
+        {
+            var wound = new Injury(InjuryGrade.Light, "伤", WorldDate.Initial);
+            var hungryInjured = new BeastCompanion("beast.test_1", "beast.ember_tiger", "Tiger", playerBase.PersonId, "金丹", 1, BeastContract.Companion, WorldDate.Initial)
+            {
+                Satiety = 0,
+                Injuries = new[] { wound }
+            };
+            // Random non-food/non-med items in trough must NOT silence alerts
+            string nonFoodId = catalog.Items.All.First(i => i.Category != "food" && catalog.BeastTamingModel.Satiety.FoodValue(i.Id) == 0 && !Xgame.Application.Beasts.BeastMedicine.IsMedicine(new ItemStack(i.Id, 1), catalog)).Id;
+            string nonMedPillId = catalog.Items.All.First(i => i.Category == "pill" && !Xgame.Application.Beasts.BeastMedicine.IsMedicine(new ItemStack(i.Id, 1), catalog)).Id;
+            var wFalseSupply = BuildWorld(playerBase, Array.Empty<PlayerLetter>()) with
+            {
+                Beasts = new[] { hungryInjured },
+                BeastTrough = new[] { new ItemStack(nonFoodId, 1), new ItemStack(nonMedPillId, 1) }
+            };
+            var alertsBad = AutoPet.GetPetCareAlerts(wFalseSupply, catalog);
+            bool triggersBoth = alertsBad.Any(a => a.Contains("hungry") || a.Contains("饥饿"))
+                && alertsBad.Any(a => a.Contains("medicine") || a.Contains("缺药"));
+
+            // Real diet-compatible food + wound-healing pill DO silence alerts
+            string tigerDiet = catalog.BeastCatalog.Species.First(s => s.Id == "beast.ember_tiger").Diet;
+            string realFoodId = catalog.Items.All.First(i => Xgame.Application.Beasts.BeastSatiety.ValueFor(new ItemStack(i.Id, 1), tigerDiet, catalog) > 0).Id;
+            string realMedId = "item.golden_bone_pill";
+            var wRealSupply = wFalseSupply with
+            {
+                BeastTrough = new[] { new ItemStack(realFoodId, 1), new ItemStack(realMedId, 1) }
+            };
+            var alertsGood = AutoPet.GetPetCareAlerts(wRealSupply, catalog);
+            bool clearsBoth = alertsGood.Count == 0;
+            return (triggersBoth && clearsBoth, $"triggersBoth={triggersBoth}, clearsBoth={clearsBoth}, bad=[{string.Join("; ", alertsBad)}], good=[{string.Join("; ", alertsGood)}]");
+        });
     }
 }

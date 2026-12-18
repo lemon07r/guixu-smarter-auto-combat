@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7.3 (game 1.1.0)
+
+- **AutoPet Trough Diet & Medicine Accuracy**: Updated `AutoPet.GetPetCareAlerts` to validate trough food per beast using `BeastSatiety.ValueFor` (respecting carnivore/herbivore/universal diets) and trough medicine using `BeastMedicine.TroughCures` instead of naive `Category != "pill"` / `== "pill"` checks.
+- **v1.1.0 Re-Benchmark & Doc Cleanup**: Re-verified all 6 `SmarterAutoBench` combat suites on game v1.1.0 (`mirror` `48.8% -> 69.0%`, `cross` `50.0% -> 62.9%`, `boss` `29.9% -> 39.5%`) and `PetBench` (`42.0% -> 51.3%` pet survival); corrected `README.md` `SmartPetAi` parameter notes.
+
 ## v0.7.2 (game 1.1.0)
 
 - **v1.1.0 Compatibility & Rebuild**: Rebuilt against game **v1.1.0** (`WorldCharacter`/`WorldSnapshot` constructor ABI update, `CombatSetup.CritBase`, Demon Beast & method balance changes) and bumped `gameVersion` to `1.1.0`.
