@@ -8,8 +8,10 @@ Upgrades the built-in auto-combat AI for the [b]player (all 14 schools)[/b] and 
 [*][b]Spirit Beast AI (PetBench, 12-seed sweep / 24-seed validation):[/b] Pet survival 34.7% -> [b]52.8% (+18.1pp)[/b], Player survival 27.1% -> [b]41.7% (+14.6pp)[/b], Pet damage +18.3%; up to [b]+35.4pp[/b] (group) & [b]+45.8pp[/b] (decisive stance) pet survival on fresh seeds.
 [/list]
 
-[h2]Features & Recent Updates (v0.7.2)[/h2]
+[h2]Features & Recent Updates (v0.7.4)[/h2]
 [list]
+[*][b]v0.7.4 (Game V1.1.1):[/b] Rebuilt and self-tested for V1.1.1. Pet Care Reminders skip hungry/wounded alerts for beasts away on expeditions or boarded at the sect (the game never feeds or treats them from the cave trough) while still reporting their awakenings; beasts with the trough growth-pill toggle off still get food/medicine alerts; wording now says the trough lacks diet-compatible food or matching medicine instead of calling it empty. Also fixed Auto-Chat location/orphanage entry callbacks that logged Task-to-Variant conversion errors in the game log.
+[*][b]v0.7.3 (Game V1.1.0):[/b] Pet Care Reminders check trough food against each beast's diet and trough medicine against its actual wounds/poison instead of item categories.
 [*][b]v0.7.2 (Game V1.1.0):[/b] Rebuilt and verified for V1.1.0; fixed Auto-Pet basket count/alerts to sum stack quantities against [i]BasketCap[/i], and added v1.1.0 seclusion breakthrough ask and manual busy guards.
 [*][b]Player & Spirit Beast AI:[/b] tighter 0.2-0.3s aim lead, 0s battle-start delay, faster repositioning vs. humans, dash-evade vs. imminent hits/CC, school tuning (Metal Charge, Light Beam, Sword Beat + Beat Fill), and mobile non-planting Spirit Beast AI ([i]Smart Pet AI[/i], on by default). Optional [i]Allied Companion & Puppet AI[/i] (off by default).
 [*][b]Auto-Petting & Cave Pet Care (v0.7.0):[/b] opt-in [b]Auto-Pet[/b] pets all eligible garden beasts (0d, 0 cost; skips affinity 100 / away / already petted) on cave arrival and immediately after any time-advancing cave activity (crafting, seclusion, refining, etc.). Includes opt-in [b]Auto-Collect Garden Basket[/b], [b]Pet Care Reminders[/b], and manual [i]Pet All[/i] / [i]Collect Basket[/i] buttons in F8.
@@ -25,9 +27,11 @@ Upgrades the built-in auto-combat AI for the [b]player (all 14 schools)[/b] and 
 [/list]
 
 [hr][/hr]
-[h2]简体中文简介 (v0.7.2)[/h2]
-在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级[b]玩家端（全 14 流派）[/b]与[b]我方灵兽[/b]自动战斗 AI（适配版本 [b]V1.1.0[/b]），并集成[b]洞府自动抚摸与照料提醒[/b]、[b]进地点自动闲谈[/b]、[b]通讯灵符一键收礼/折现[/b]、[b]节约模式[/b]与[b]自动收服[/b]。
+[h2]简体中文简介 (v0.7.4)[/h2]
+在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级[b]玩家端（全 14 流派）[/b]与[b]我方灵兽[/b]自动战斗 AI（适配版本 [b]V1.1.1[/b]），并集成[b]洞府自动抚摸与照料提醒[/b]、[b]进地点自动闲谈[/b]、[b]通讯灵符一键收礼/折现[/b]、[b]节约模式[/b]与[b]自动收服[/b]。
 [list]
+[*][b]v0.7.4（适配 V1.1.1）：[/b]完成 V1.1.1 重编译与自检；灵兽照料提醒不再为历练外出或寄养宗门的灵兽报饥饿/缺药（游戏本身不会用洞府食槽喂养或医治它们），但仍提示其化形/觉醒；关闭食槽丹药的灵兽照常提示饥饿/缺药；提示文案改为说明「口粮不合食性」或「药不对症」，不再一律称食槽为空；修复自动闲谈在进入地点/孤儿院时向游戏返回 Task、导致游戏日志出现 Task 转 Variant 错误的问题。
+[*][b]v0.7.3（适配 V1.1.0）：[/b]灵兽照料提醒按每只灵兽的食性判断食槽口粮、按实际伤势/中毒判断食槽药物，不再仅凭物品类别。
 [*][b]v0.7.2（适配 V1.1.0）：[/b]完成 V1.1.0 重编译与全量校验；修复灵兽园储物篮按堆叠总数量计入上限，并补充闭关破境请示与手动操作忙态拦截。
 [*][b]V1.0.1 实测收益（同种子 A/B，每组 12 种子）：[/b]玩家 1v1 镜像胜率 48.2% -> [b]68.5%[/b]，跨流派（2184 场）50.3% -> [b]61.8%[/b]，越级 26.2% -> [b]40.5%[/b]，1v4 26.8% -> [b]37.5%[/b]，Boss（840 场）32.6% -> [b]44.3%[/b]。灵兽 AI（PetBench）：灵兽存活率 34.7% -> [b]52.8% (+18.1pp)[/b]，玩家存活率 27.1% -> [b]41.7% (+14.6pp)[/b]，灵兽伤害 +18.3%；24 种子独立验证中群战存活提升 [b]+35.4pp[/b]、果断姿态提升 [b]+45.8pp[/b]。
 [*][b]战斗与灵兽 AI：[/b]优化移动目标提前量（0.2-0.3s）、移除开战发呆、加速对人走位、冲刺躲避控制/即将命中、强化金/光/剑流派机制；[b]灵兽智能战斗 AI[/b]（默认开启）取消原地罚站施法并优化走位闪避；可选[b]队友与战傀 AI[/b]（默认关闭）。

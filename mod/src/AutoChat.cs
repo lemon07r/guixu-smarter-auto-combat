@@ -120,7 +120,8 @@ internal static class AutoChat
         {
             return;
         }
-        Callable.From(() => _ = RunForScreenAsync(__instance, isOrphanage: false, isManual: false)).CallDeferred();
+        // Keep the callback void: Godot cannot convert a returned Task to a Variant.
+        Callable.From(() => { _ = RunForScreenAsync(__instance, isOrphanage: false, isManual: false); }).CallDeferred();
     }
 
     private static void OnOrphanageReady(OrphanageScreen __instance)
@@ -129,7 +130,7 @@ internal static class AutoChat
         {
             return;
         }
-        Callable.From(() => _ = RunForScreenAsync(__instance, isOrphanage: true, isManual: false)).CallDeferred();
+        Callable.From(() => { _ = RunForScreenAsync(__instance, isOrphanage: true, isManual: false); }).CallDeferred();
     }
 
     internal static List<ChatTarget> FindEligibleTargets(

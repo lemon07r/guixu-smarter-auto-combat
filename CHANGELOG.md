@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.4 (game 1.1.1)
+
+- **v1.1.1 Compatibility**: Rebuilt and self-tested against game **v1.1.1**; bumped `gameVersion` to `1.1.1`.
+- **Pet Care Alerts Skip Away & Sect-Boarded Beasts**: `AutoPet.GetPetCareAlerts` no longer counts beasts on expeditions (`IsBeastAway`) or boarded at the sect (`IsSectBoarded`) toward hungry/medicine alerts, matching the game's `BeastCareService` feed loop and `BeastMedicine.Treat`, which never use the cave trough for them. Pending awakenings for those beasts are still reported.
+- **`SkipTroughPill` Does Not Suppress Food/Medicine Alerts**: The per-beast growth-pill toggle only gates trough growth pills, so cave beasts with it set still raise hungry/medicine alerts (covered by a new self-test with away, sect-boarded, and `SkipTroughPill` cases).
+- **Auto-Chat Deferred Callback Fix**: The `LocationScreen` and `OrphanageScreen` entry hooks deferred `RunForScreenAsync` through expression-bodied lambdas that returned the `Task` to Godot, logging Task-to-Variant conversion errors in the game log. Both callbacks are now `void` (fire-and-forget), so Auto-Chat on location/orphanage entry runs without those errors.
+- **Clearer Alert Wording**: Hungry/medicine alerts now state that the trough has no diet-compatible food or no matching medicine, instead of implying it is empty when it holds incompatible supplies.
+
 ## v0.7.3 (game 1.1.0)
 
 - **AutoPet Trough Diet & Medicine Accuracy**: Updated `AutoPet.GetPetCareAlerts` to validate trough food per beast using `BeastSatiety.ValueFor` (respecting carnivore/herbivore/universal diets) and trough medicine using `BeastMedicine.TroughCures` instead of naive `Category != "pill"` / `== "pill"` checks.

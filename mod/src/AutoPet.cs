@@ -338,25 +338,29 @@ public static class AutoPet
         foreach (BeastCompanion b in world.PlayerBeasts)
         {
             if (!b.IsAlive) continue;
+            if (b.AwakeningPending) awakeningReady++;
+            // Away (expedition) and sect-boarded beasts never eat/heal from the cave trough
+            // (BeastCareService feed loop & BeastMedicine.Treat skip them); SkipTroughPill only
+            // gates growth pills, so it must not suppress food/medicine alerts.
+            if (b.IsSectBoarded || world.IsBeastAway(b.BeastId)) continue;
             string? diet = speciesById.TryGetValue(b.SpeciesId, out BeastSpecies? sp) ? sp.Diet : null;
             bool hasFoodForBeast = world.BeastTroughItems.Any(s => s.Quantity > 0
                 && (!string.IsNullOrEmpty(diet) ? BeastSatiety.ValueFor(s, diet, content) > 0 : BeastSatiety.ValueOf(s, content) > 0));
             if (BeastSatiety.Hungry(b, content) && !hasFoodForBeast) hungryCount++;
             if (b.Injuries != null && b.Injuries.Any(w => !BeastMedicine.TroughCures(world.BeastTroughItems, w, content))) injuredNoMedCount++;
-            if (b.AwakeningPending) awakeningReady++;
         }
 
         if (hungryCount > 0)
         {
             alerts.Add(IsEnglish
-                ? $"{hungryCount} beast(s) hungry with empty trough"
-                : $"{hungryCount} 只灵兽饥饿且食槽无粮");
+                ? $"{hungryCount} beast(s) hungry: no diet-compatible food in trough"
+                : $"{hungryCount} 只灵兽饥饿：食槽无粮或口粮不合食性");
         }
         if (injuredNoMedCount > 0)
         {
             alerts.Add(IsEnglish
-                ? $"{injuredNoMedCount} wounded/toxic beast(s) need medicine in trough"
-                : $"{injuredNoMedCount} 只灵兽带伤/中毒且食槽缺药");
+                ? $"{injuredNoMedCount} wounded/toxic beast(s): no matching medicine in trough"
+                : $"{injuredNoMedCount} 只灵兽带伤/中毒：食槽缺药或药不对症");
         }
         if (awakeningReady > 0)
         {

@@ -830,5 +830,50 @@ internal static partial class Program
             bool clearsBoth = alertsGood.Count == 0;
             return (triggersBoth && clearsBoth, $"triggersBoth={triggersBoth}, clearsBoth={clearsBoth}, bad=[{string.Join("; ", alertsBad)}], good=[{string.Join("; ", alertsGood)}]");
         });
+
+        check("AutoPet trough alerts skip away/sect-boarded beasts, keep their awakenings, and ignore SkipTroughPill", () =>
+        {
+            var wound = new Injury(InjuryGrade.Light, "伤", WorldDate.Initial);
+            BeastCompanion Needy(string id) => new(id, "beast.ember_tiger", id, playerBase.PersonId, "金丹", 1, BeastContract.Companion, WorldDate.Initial)
+            {
+                Satiety = 0,
+                Injuries = new[] { wound },
+                AwakeningPending = true
+            };
+            var away = Needy("beast.test_away");
+            var sect = Needy("beast.test_sect") with { BoardedAt = "sect.slot", InGarden = false };
+            var skipPill = Needy("beast.test_skip") with { SkipTroughPill = true, AwakeningPending = false };
+            var expBook = new BeastExpeditionBook(new[]
+            {
+                new BeastExpeditionRecord("exp.test", "route.1", "clear", away.BeastId, "", WorldDate.Initial,
+                    WorldDate.Initial.AdvanceDays(3), BeastExpeditionPhase.Traveling, 0, 2, 100, 100)
+            });
+            var baseWorld = BuildWorld(playerBase, Array.Empty<PlayerLetter>()) with
+            {
+                BeastExpeditions = expBook,
+                BeastTrough = Array.Empty<ItemStack>()
+            };
+
+            static bool Has(IReadOnlyList<string> a, string en, string zh, int n)
+                => a.Any(x => (x.Contains(en) || x.Contains(zh)) && x.StartsWith($"{n} ", StringComparison.Ordinal));
+            static bool Lacks(IReadOnlyList<string> a, string en, string zh)
+                => !a.Any(x => x.Contains(en) || x.Contains(zh));
+
+            var awayOnly = AutoPet.GetPetCareAlerts(baseWorld with { Beasts = new[] { away } }, catalog);
+            var sectOnly = AutoPet.GetPetCareAlerts(baseWorld with { Beasts = new[] { sect } }, catalog);
+            var skipOnly = AutoPet.GetPetCareAlerts(baseWorld with { Beasts = new[] { skipPill } }, catalog);
+            var mixed = AutoPet.GetPetCareAlerts(baseWorld with { Beasts = new[] { away, sect, skipPill } }, catalog);
+
+            bool awayOk = baseWorld.IsBeastAway(away.BeastId)
+                && Lacks(awayOnly, "hungry", "饥饿") && Lacks(awayOnly, "medicine", "缺药") && Has(awayOnly, "awakening", "觉醒", 1);
+            bool sectOk = sect.IsSectBoarded
+                && Lacks(sectOnly, "hungry", "饥饿") && Lacks(sectOnly, "medicine", "缺药") && Has(sectOnly, "awakening", "觉醒", 1);
+            bool skipOk = skipPill.SkipTroughPill
+                && Has(skipOnly, "hungry", "饥饿", 1) && Has(skipOnly, "medicine", "缺药", 1);
+            bool mixedOk = Has(mixed, "hungry", "饥饿", 1) && Has(mixed, "medicine", "缺药", 1) && Has(mixed, "awakening", "觉醒", 2);
+
+            return (awayOk && sectOk && skipOk && mixedOk,
+                $"away={awayOk} [{string.Join("; ", awayOnly)}], sect={sectOk} [{string.Join("; ", sectOnly)}], skip={skipOk} [{string.Join("; ", skipOnly)}], mixed={mixedOk} [{string.Join("; ", mixed)}]");
+        });
     }
 }
