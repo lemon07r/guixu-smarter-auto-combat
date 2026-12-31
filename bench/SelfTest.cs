@@ -472,17 +472,18 @@ internal static partial class Program
         ItemDefinition[] fillers = catalog.Items.All
             .Where(d => d.Id != herbA.Id && d.Id != distinctSellable.Id && d.Id != unsellable.Id
                 && d.Equipment == null && d.Container == null
-                && !string.Equals(d.Id, "item.identity_token", StringComparison.Ordinal))
-            .Take(6)
+                && !EquipmentRules.TakesNoCarrySlot(new ItemStack(d.Id, 1), catalog.Items))
+            .Take(EquipmentRules.BaseCarrySlots)
             .ToArray();
 
         var sender = MakePerson("npc.sender", "Sender", siteId);
         var blocked = MakePerson("npc.blocked", "Blocked", siteId);
         var playerBase = MakePerson("player", "Player", siteId);
-        var bag5 = playerBase;
-        for (int i = 0; i < 5; i++)
+        int bagCap = fillers.Length;
+        var nearlyFull = playerBase;
+        for (int i = 0; i < bagCap - 1; i++)
         {
-            bag5 = ItemOperations.Grant(bag5, fillers[i].Id, 1);
+            nearlyFull = ItemOperations.Grant(nearlyFull, fillers[i].Id, 1);
         }
 
         WorldSnapshot BuildWorld(WorldCharacter p, IReadOnlyList<PlayerLetter> letters, IReadOnlyList<string>? blockedIds = null) =>
@@ -496,11 +497,11 @@ internal static partial class Program
 
         check("AutoGifts AcceptAll handles bag overflow and recovery", () =>
         {
-            int startUsed = EquipmentRules.UsedCarrySlotsNow(bag5, catalog.Items);
-            int cap = EquipmentRules.CarryCapacity(bag5, catalog.Items, catalog.Effects, catalog.Engravings);
-            if (startUsed != 5 || cap != 6)
+            int startUsed = EquipmentRules.UsedCarrySlotsNow(nearlyFull, catalog.Items);
+            int cap = EquipmentRules.CarryCapacity(nearlyFull, catalog.Items, catalog.Effects, catalog.Engravings);
+            if (startUsed != bagCap - 1 || cap != bagCap)
             {
-                return (false, $"unexpected starting bag {startUsed}/{cap} (expected 5/6)");
+                return (false, $"unexpected starting bag {startUsed}/{cap} (expected {bagCap - 1}/{bagCap})");
             }
 
             var letters = new[]
@@ -511,7 +512,7 @@ internal static partial class Program
                 new PlayerLetter("gift.4", "repay", sender.PersonId, now.AdvanceDays(3), "repay", GiftStones: 150),
                 new PlayerLetter("gift.5", "gift", blocked.PersonId, now.AdvanceDays(4), "craft:made", Gift: new ItemStack(distinctSellable.Id, 1))
             };
-            var world = BuildWorld(bag5, letters, new[] { blocked.PersonId });
+            var world = BuildWorld(nearlyFull, letters, new[] { blocked.PersonId });
             var relations = RelationLedger.FromSnapshot(world.Relations, world.Favours);
             var messages = new MessageLedger(new MessagePropagationService());
             var outcomes = new InteractionOutcomeService(catalog);
@@ -521,7 +522,7 @@ internal static partial class Program
                 && r1.AcceptedStoneGiftCount == 1
                 && r1.StonesGained == 150
                 && r1.OverflowCount == 1
-                && r1.BagUsed == 6 && r1.BagCapacity == 6
+                && r1.BagUsed == bagCap && r1.BagCapacity == bagCap
                 && r1.RemainingPendingCount == 1
                 && r1.World.LetterList.Single(l => l.Id == "gift.3").Reply == null
                 && r1.World.LetterList.Single(l => l.Id == "gift.1").Reply == GiftLetterService.Taken
@@ -543,12 +544,12 @@ internal static partial class Program
 
         check("AutoGifts SellAll sells at market rate on full bag and skips unsellable", () =>
         {
-            var bag6 = ItemOperations.Grant(bag5, fillers[5].Id, 1);
-            int startUsed = EquipmentRules.UsedCarrySlotsNow(bag6, catalog.Items);
-            int cap = EquipmentRules.CarryCapacity(bag6, catalog.Items, catalog.Effects, catalog.Engravings);
-            if (startUsed != 6 || cap != 6)
+            var fullBag = ItemOperations.Grant(nearlyFull, fillers[^1].Id, 1);
+            int startUsed = EquipmentRules.UsedCarrySlotsNow(fullBag, catalog.Items);
+            int cap = EquipmentRules.CarryCapacity(fullBag, catalog.Items, catalog.Effects, catalog.Engravings);
+            if (startUsed != bagCap || cap != bagCap)
             {
-                return (false, $"unexpected full bag {startUsed}/{cap} (expected 6/6)");
+                return (false, $"unexpected full bag {startUsed}/{cap} (expected {bagCap}/{bagCap})");
             }
 
             var letters = new[]
@@ -557,7 +558,7 @@ internal static partial class Program
                 new PlayerLetter("sell.2", "repay", sender.PersonId, now.AdvanceDays(1), "repay", GiftStones: 80),
                 new PlayerLetter("sell.3", "gift", sender.PersonId, now.AdvanceDays(2), "craft:made", Gift: new ItemStack(unsellable.Id, 1))
             };
-            var world = BuildWorld(bag6, letters);
+            var world = BuildWorld(fullBag, letters);
             var summary = AutoGifts.SummarizePending(world, catalog);
             long marketQuote = new MarketService(catalog).QuoteTotal(world, playerBase.PersonId, herbA.Id, 2, slotId: "");
 
@@ -576,8 +577,8 @@ internal static partial class Program
                 && res.AcceptedStoneGiftCount == 1
                 && res.SkippedUnsellableCount == 1
                 && res.StonesGained == expectedTotal
-                && res.World.PlayerCharacter.SpiritStones == bag6.SpiritStones + expectedTotal
-                && res.BagUsed == 6 && res.BagCapacity == 6
+                && res.World.PlayerCharacter.SpiritStones == fullBag.SpiritStones + expectedTotal
+                && res.BagUsed == bagCap && res.BagCapacity == bagCap
                 && res.World.LetterList.Single(l => l.Id == "sell.1").Reply == GiftLetterService.Taken
                 && res.World.LetterList.Single(l => l.Id == "sell.2").Reply == GiftLetterService.Taken
                 && GiftLetterService.IsPending(res.World.LetterList.Single(l => l.Id == "sell.3"));

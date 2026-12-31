@@ -27,7 +27,16 @@ public static class SmarterAutoMod
     {
         ModConfig.Load(context.Folder);
         var harmony = new Harmony(context.ModId);
-        SmartCombatPatches.Apply(harmony);
+        try
+        {
+            SmartCombatPatches.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            // Applied first, so this removes only the half-bound combat hooks; the other features still load below.
+            harmony.UnpatchAll(context.ModId);
+            Console.WriteLine("GUIXU_SMARTER_AUTO_COMBAT_DISABLED: " + ex.Message);
+        }
 
         try
         {

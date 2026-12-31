@@ -58,7 +58,8 @@ internal static partial class Program
 
         if (args.Contains("--verify-loader"))
         {
-            return VerifyModLoader(modDir, gameDir);
+            return VerifyHotkeyParsing()
+                && GuixuBench.LoaderCheck.Run(args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).DefaultIfEmpty(modDir).ToArray(), gameDir, out _) ? 0 : 1;
         }
 
         Options options;
@@ -474,37 +475,5 @@ internal static partial class Program
         }
         Console.WriteLine("Hotkey parsing OK.");
         return true;
-    }
-
-    private static int VerifyModLoader(string modDir, string gameDir)
-    {
-        if (!VerifyHotkeyParsing())
-        {
-            return 1;
-        }
-        var manifest = ModManifest.Parse(File.ReadAllText(Path.Combine(modDir, "mod.json")));
-        if (!ModManifest.IsValidId(manifest.Id))
-        {
-            Console.Error.WriteLine($"Invalid mod ID: {manifest.Id}");
-            return 1;
-        }
-        var mod = new InstalledMod(manifest, modDir);
-        string? envBin = Environment.GetEnvironmentVariable("GUIXU_GAME_BIN");
-        string linuxBin = Path.Combine(gameDir, "data_Xgame_linuxbsd_x86_64");
-        string winBin = Path.Combine(gameDir, "data_Xgame_windows_x86_64");
-        string gameBin = !string.IsNullOrEmpty(envBin) ? envBin
-            : File.Exists(Path.Combine(linuxBin, "Xgame.dll")) ? linuxBin : winBin;
-        var alc = new AssemblyLoadContext("ModVerify", isCollectible: true);
-        var res = ModCode.Load(new[] { mod }, alc, gameFolder: gameBin);
-        if (res.Problems.Count > 0)
-        {
-            foreach (var p in res.Problems)
-            {
-                Console.Error.WriteLine($"PROBLEM [{p.Code}] {p.File}: {p.Message}");
-            }
-            return 1;
-        }
-        Console.WriteLine($"ModCode.Load OK: loaded=[{string.Join(", ", res.Loaded)}], problems=0");
-        return 0;
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Guixu.Stage.Combat;
@@ -293,7 +292,7 @@ public static class SmartCombatPatches
     }
 
     // Light-school beams bypass Fits; suppress them cleanly when blocked and clear ShineSlot so HoldsStill doesn't root.
-    private static bool ShiningPrefix(object self, CombatSetup setup, ref int __result)
+    private static bool ShiningPrefix(object self, CombatSetup setup, ref SlotMask __result)
     {
         if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
@@ -322,22 +321,22 @@ public static class SmartCombatPatches
             return true;
         }
         StageAccess.SetShineSlot(self, -1);
-        __result = 0;
+        __result = SlotMask.None;
         return false;
     }
 
-    private static void ShiningPostfix(object self, CombatSetup setup, ref int __result)
+    private static void ShiningPostfix(object self, CombatSetup setup, ref SlotMask __result)
     {
-        if (__result == 0 || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (__result.IsEmpty || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
             return;
         }
-        int idx = BitOperations.TrailingZeroCount((uint)__result);
+        int idx = __result.FirstSlot;
         var skills = StageAccess.SkillsArray(self);
         if (idx >= 0 && idx < skills.Length && skills.GetValue(idx) is { } slot && IsSkillBlocked(self, StageAccess.SlotSpec(slot), setup))
         {
             StageAccess.SetShineSlot(self, -1);
-            __result = 0;
+            __result = SlotMask.None;
         }
     }
 

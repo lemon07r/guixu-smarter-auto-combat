@@ -98,10 +98,24 @@ public sealed class ModConfig
         catch (Exception ex)
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CONFIG_LOAD_ERROR: " + ex.Message);
+            KeepUnreadable();
         }
 
         Current = new ModConfig();
         Save();
+    }
+
+    // The next save replaces config.json, so keep the unreadable file for the player to repair.
+    private static void KeepUnreadable()
+    {
+        try
+        {
+            File.Copy(ConfigPath!, ConfigPath + ".bad", overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_CONFIG_BACKUP_ERROR: " + ex.Message);
+        }
     }
 
     public static void Save()
