@@ -230,7 +230,10 @@ internal static class SmarterAutoPanel
             };
             _body.AddChild(chatNow);
         }
-        _body.AddChild(MakeLabel("Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI).",
+        _body.AddChild(MakeLabel(
+            UiText.English
+                ? "Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI)."
+                : "进地点自动闲谈：进入地点时，每月自动与在场的非敌对人物各闲谈一次（不耗天数，跳过闭关与养伤者，不依赖战斗 AI）。",
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
         _body.AddChild(new HSeparator());
