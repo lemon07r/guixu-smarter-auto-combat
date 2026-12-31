@@ -1,10 +1,10 @@
 # 自动战斗AI、隐藏宝箱常显（修复版）、自动收服与闲谈 / Smarter Combat AI & QoL + Treasure Cache Fix
 
-**从「隐藏宝箱常显」切换？** 本模组独立实现了宝箱常显功能，解决游戏 1.1.1 搬石扣气血却打不开宝箱、击败守兽后还要重复战斗的问题。先停用旧模组并重启游戏，按 **F8 → 隐藏宝箱常显** 开启，再重新打开郡图。
+**从「隐藏宝箱常显」切换？** 本模组独立实现了宝箱常显功能，解决搬石扣气血却打不开宝箱、击败守兽后还要重复战斗的问题。先停用旧模组并重启游戏，按 **F8 → 隐藏宝箱常显** 开启，再重新打开郡图。
 
-**Switching from Always Visible Treasure Caches?** This independent replacement fixes the repeated vitality loss and guardian fights in game 1.1.1. Disable the old mod, restart, enable **F8 → Reveal Treasure Caches**, then reopen the county map.
+**Switching from Always Visible Treasure Caches?** This independent replacement fixes the repeated vitality loss and guardian fights. Disable the old mod, restart, enable **F8 → Reveal Treasure Caches**, then reopen the county map.
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `1.1.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting the `bugbeta` test branch, `2.2.3`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
 
 **Companion Mods:**
 - [奇遇选项效果预览与筑基对比｜明示抉择 / Clear Choices](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
@@ -67,6 +67,21 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 ## Headless Battle Bench A/B Results
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
+
+### Game `2.2.3` (v0.9.0, 14 schools)
+
+`--seeds 12 --seed-base 50000`, seeds not used for tuning. Economy Mode, Auto-Tame and Auto-Chat were off. Gains are totals: a few schools do worse in some suites (Earth lost 4 boss fights and gained 1).
+
+| Suite | Setup (fights) | Vanilla win | v0.9.0 win | Paired wins (mod only / vanilla only) |
+|---|---|---|---|---|
+| **mirror** | 金丹5 vs same kit, 14 schools (168) | 50.6%, HP 15.1% | **72.6%**, HP 23.4% | 56 / 19 |
+| **cross** | 金丹5, all school pairings (2,184) | 49.5%, HP 21.9% | **62.9%**, HP 30.4% | 455 / 163 |
+| **underdog** | 金丹5 vs 金丹6 (168) | 26.2%, HP 8.3% | **38.7%**, HP 12.6% | 42 / 21 |
+| **swarm** | 金丹5 vs four 筑基8 (168) | 22.6%, HP 8.8% | **35.1%**, HP 15.6% | 33 / 12 |
+| **group3** | 金丹5 vs three 筑基8 (168) | 100%, HP 75.0% | 99.4%, HP 74.9% | 0 / 1 |
+| **boss** | 金丹2 vs chief beasts and a human chief (840) | 30.7%, HP 10.3% | **36.4%**, HP 13.5% | 102 / 54 |
+
+Pets and allies (14 setups, 16 seeds, base 50000): survival 45.0% → 60.2%, remaining HP 19.0% → 28.6%, damage +9%. Win rate did not change (7.1%). Survival fell in three setups: a no-dodge Foundation pet (12.5% → 6.2%), a human companion (81.2% → 75.0%) and puppets (20.5% → 8.9%). The last two use the optional Allied AI, which is off by default.
 
 ### Game `0.16.3` (v0.6.2, 14 schools)
 

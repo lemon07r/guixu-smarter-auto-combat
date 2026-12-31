@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.0 (game 2.2.3, `bugbeta` branch)
+
+- **Works on 2.2.3 again**: the game changed how it tracks usable skill slots, which stopped v0.8.2's combat AI from loading. The AI now uses the new format.
+- **Isolated hooks**: if a future patch breaks one feature, only that feature turns off and the rest keep working.
+- **Safer settings**: an unreadable `config.json` is kept as `config.json.bad` instead of being overwritten.
+- The Auto-Chat note in the F8 panel is now translated in English.
+- **Re-measured on 2.2.3** with seeds not used for tuning. See the README for the full table, including the cases that got worse.
+- Tooling: strict loader check, `tools/verify.sh`, and a hidden-display UI smoke test.
+
 ## v0.8.2 (game 1.1.1)
 
 - The Chinese title now names auto-combat, treasure caches, auto-tame and auto-chat. Workshop titles default to Chinese first, followed by English. Gameplay and settings are unchanged.
