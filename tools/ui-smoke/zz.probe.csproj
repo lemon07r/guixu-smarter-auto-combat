@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameBin)/Xgame.dll;$(GameBin)/Xgame.Application.dll;$(GameBin)/Xgame.Domain.dll;$(GameBin)/Xgame.Infrastructure.dll;$(GameBin)/GodotSharp.dll;$(GameBin)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>
