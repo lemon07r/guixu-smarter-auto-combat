@@ -55,16 +55,12 @@ public static class SmartCombatPatches
             prefix: nameof(RunDownPrefix));
         PatchMethod(harmony, AccessTools.Method(brains, "MoveIntent"),
             prefix: nameof(MoveIntentPrefix));
-        try
-        {
-            SmartTaming.Apply(harmony);
-        }
-        catch (Exception ex)
-        {
-            // Optional feature: a binding failure must not take down the rest of the mod.
-            Console.WriteLine("GUIXU_SMARTER_AUTO_TAME_DISABLED: " + ex.Message);
-        }
 
+        _applied = true;
+    }
+
+    public static void ApplyAutoStart(Harmony harmony)
+    {
         try
         {
             var autoEdgeField = AccessTools.Field(typeof(BattleScreen), "_autoEdge");
@@ -79,8 +75,6 @@ public static class SmartCombatPatches
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_BATTLE_UI_SKIPPED: " + ex.Message);
         }
-
-        _applied = true;
     }
 
     private static void PatchMethod(Harmony harmony, MethodBase? target, string? prefix = null, string? postfix = null, string? finalizer = null)

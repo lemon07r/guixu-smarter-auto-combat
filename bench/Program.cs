@@ -98,7 +98,9 @@ internal static partial class Program
         }
 
         // Apply combat patches once, then toggle ModConfig.Current.Enabled for clean A/B comparisons.
-        SmartCombatPatches.Apply(new Harmony("smarter.auto_combat.bench"));
+        var harmony = new Harmony("smarter.auto_combat.bench");
+        SmartCombatPatches.Apply(harmony);
+        SmartTaming.Apply(harmony);
 
         var kits = BattleBench.Kits(catalog);
         // Use the highest available volume per school, as in the legacy bench.

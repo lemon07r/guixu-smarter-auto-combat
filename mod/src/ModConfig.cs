@@ -75,6 +75,7 @@ public sealed class ModConfig
     public static void Load(string modRoot)
     {
         ConfigPath = Path.Combine(modRoot, "config.json");
+        _unreadable = false;
         try
         {
             if (File.Exists(ConfigPath))
@@ -93,28 +94,35 @@ public sealed class ModConfig
                     Current = parsed;
                     return;
                 }
+                throw new System.Text.Json.JsonException("config.json is empty");
             }
         }
         catch (Exception ex)
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CONFIG_LOAD_ERROR: " + ex.Message);
-            KeepUnreadable();
+            _unreadable = true;
         }
 
         Current = new ModConfig();
         Save();
     }
 
-    // The next save replaces config.json, so keep the unreadable file for the player to repair.
-    private static void KeepUnreadable()
+    private static bool _unreadable;
+
+    // An unreadable config.json is never overwritten until a copy exists for the player to repair.
+    private static bool KeepUnreadable()
     {
+        if (!_unreadable) return true;
         try
         {
             File.Copy(ConfigPath!, ConfigPath + ".bad", overwrite: true);
+            _unreadable = false;
+            return true;
         }
         catch (Exception ex)
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CONFIG_BACKUP_ERROR: " + ex.Message);
+            return false;
         }
     }
 
@@ -127,6 +135,7 @@ public sealed class ModConfig
         try
         {
             var json = JsonSerializer.Serialize(Current, JsonOptions) + "\n";
+            if (!KeepUnreadable()) return;
             File.WriteAllText(ConfigPath, json, new UTF8Encoding(false));
         }
         catch (Exception ex)

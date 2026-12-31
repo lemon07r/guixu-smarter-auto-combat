@@ -37,6 +37,7 @@ internal static partial class Program
 
         Check("StageAccess binding", () => StageAccess.EnsureBound()
             ? (true, "reflection members bound") : (false, "EnsureBound returned false"));
+        Check("damaged config is kept", () => GuixuBench.ConfigCheck.Run() is { } problem ? (false, problem) : (true, "backed up, or left in place"));
         Check("player brain lead", () =>
         {
             var brain = SmartBrainFactory.TuneForPlayer(new BrainSpec());

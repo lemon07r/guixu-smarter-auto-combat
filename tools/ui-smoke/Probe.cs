@@ -99,6 +99,26 @@ public static class ProbeMod
             b.EmitSignal(BaseButton.SignalName.Pressed); await Wait(10); Log("pressed " + name + " -> " + (GodotObject.IsInstanceValid(b) ? b.Text : "rebuilt")); await Shot($"{P}-btn{n++}-{name}"); if (!name.Contains("Mode_") && !name.Contains("Tier") && !name.Contains("Stat") && !name.Contains("Spec")) { await KeyPress(Key.Escape); await Wait(8); }
             if (!room.IsVisibleInTree()) { Log("room closed after " + name); Call(screen, "TryOpenBuildingRoom", hits[0].Slot); await Wait(20); }
         }
+        await Step("commission " + disc, async () =>
+        {
+            var hired = AccessTools.Field(typeof(BuildingRoomScene), "_commissioned");
+            hired.SetValue(room, true); Call(room, "RequestRoomRefresh"); await Wait(20);
+            Log("commission buttons " + string.Join(" | ", Buttons("CraftOpt").Select(b => b.Name + "=" + b.Text))); await Shot(P + "-commission");
+            hired.SetValue(room, false); Call(room, "RequestRoomRefresh"); await Wait(20);
+        });
+        await Step("optimizer off " + disc, async () =>
+        {
+            var mod = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "crafting.optimizer");
+            if (mod == null) return;
+            var cfg = AccessTools.Property(mod.GetType("CraftingOptimizer.ModConfig"), "Current")!.GetValue(null)!;
+            var enabled = AccessTools.Property(cfg.GetType(), "Enabled")!;
+            var changed = AccessTools.Method(mod.GetType("CraftingOptimizer.CraftingUiPatches"), "SettingsChanged");
+            enabled.SetValue(cfg, false); changed.Invoke(null, null); await Wait(20);
+            int off = Buttons("CraftOpt").Count;
+            enabled.SetValue(cfg, true); changed.Invoke(null, null); await Wait(20);
+            int on = Buttons("CraftOpt").Count;
+            Log((off == 0 && on > 0 ? "" : "FAIL ") + $"optimizer toggle: {off} buttons off, {on} on");
+        });
         if (disc == "炼器") foreach (string mode in new[] { "refine", "engrave" }) await Step("mode " + mode, async () =>
         {
             AccessTools.Field(typeof(BuildingRoomScene), "_workMode").SetValue(room, mode); AccessTools.Field(typeof(BuildingRoomScene), "_refineEquipment")?.SetValue(room, "probe.gear");

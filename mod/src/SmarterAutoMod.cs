@@ -37,6 +37,16 @@ public static class SmarterAutoMod
             harmony.UnpatchAll(context.ModId);
             Console.WriteLine("GUIXU_SMARTER_AUTO_COMBAT_DISABLED: " + ex.Message);
         }
+        SmartCombatPatches.ApplyAutoStart(harmony);
+
+        try
+        {
+            SmartTaming.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_TAME_DISABLED: " + ex.Message);
+        }
 
         try
         {
