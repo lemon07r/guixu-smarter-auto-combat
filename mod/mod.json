@@ -1,10 +1,10 @@
 {
   "id": "smarter.auto_combat",
-  "name": "智能战斗AI与便捷功能",
-  "nameEn": "Smarter Combat AI & QoL",
+  "name": "自动战斗AI、隐藏宝箱常显（修复版）、自动收服与闲谈",
+  "nameEn": "Smarter Combat AI & QoL + Treasure Cache Fix",
   "author": "lemon07r",
-  "version": "0.7.4",
-  "description": "增强玩家端（全 14 流派）与我方灵兽的自动战斗 AI，并集成洞府自动抚摸/收菜、宠物照料提醒、可选队友/战傀 AI、耗材/灵力节约、自动收服、自动闲谈与通讯灵符一键收礼/折现（按 F8 打开设置，可在 config.json 自定义）。仅作用于己方，不增强敌方 AI、不改动技能数值、保留手动操作。\n\nUpgrades player-side auto-combat AI across all 14 schools plus allied Spirit Beast combat AI, and adds Cave Auto-Petting, Auto-Collect Garden Basket, Pet Care Reminders, optional Allied Companion/Puppet AI, Consumable & Mana Economy Modes, Auto-Tame, Auto-Chat, and Comms Gifts Accept All / Sell All. Press F8 to configure (customizable in config.json). Player-side only; enemy AI and skill balance untouched.\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
+  "version": "0.8.2",
+  "description": "隐藏宝箱常显：独立实现，适配游戏 1.1.1，解决搬石扣气血却打不开宝箱、击败守兽后仍要重复战斗的问题。请先停用同类模组并重启游戏，按 F8 开启「隐藏宝箱常显」（默认关闭），再重新打开郡图。无需买图，正常消耗与战斗要求不变。\n\n增强玩家端（全 14 流派）与我方灵兽的自动战斗 AI，提供洞府自动抚摸与收菜、宠物照料提醒、可选队友与战傀 AI、耗材与灵力节约、自动收服、自动闲谈与通讯灵符一键收礼或折现。\n\nSwitching from Always Visible Treasure Caches? This independent replacement fixes repeated vitality loss and guardian fights in game 1.1.1. Disable the old mod, restart, turn on F8 → Reveal Treasure Caches (off by default), then reopen the county map. Normal costs and guardian battles still apply.\n\nUpgrades player and allied Spirit Beast auto-combat across all 14 schools. Includes cave pet care, optional companion and puppet AI, consumable and mana economy, auto-tame, auto-chat, and bulk gift collection and sales.\n\nGitHub: https://github.com/lemon07r/guixu-smarter-auto-combat",
   "gameVersion": "1.1.1",
   "dependencies": [],
   "workshopId": "3850344539"

@@ -63,6 +63,15 @@ public static class SmarterAutoMod
 
         try
         {
+            TreasureCaches.Apply(harmony);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_TREASURE_DISABLED: " + ex.Message);
+        }
+
+        try
+        {
             AutoGifts.Apply(harmony);
         }
         catch (Exception ex)

@@ -117,7 +117,9 @@ internal static class SmarterAutoPanel
         header.AddThemeConstantOverride("separation", 12);
         outer.AddChild(header);
 
-        var title = MakeLabel("Smarter Combat AI & QoL / 智能战斗AI与便捷功能", UiType.Tier.Title, InkSkin.Rooms.Gold);
+        var title = MakeLabel(UiText.English
+            ? "Smarter Combat AI & QoL + Treasure Cache Fix"
+            : "自动战斗AI、隐藏宝箱常显（修复版）、自动收服与闲谈", UiType.Tier.Title, InkSkin.Rooms.Gold);
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         title.ClipText = true;
         title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -229,6 +231,16 @@ internal static class SmarterAutoPanel
             _body.AddChild(chatNow);
         }
         _body.AddChild(MakeLabel("Auto-Chat: on entering a location, automatically chats once per month with all visible non-hostile NPCs (0 days, skips secluded/laid-up NPCs, independent of combat AI).",
+            UiType.Tier.Caption, InkSkin.Rooms.Muted));
+
+        _body.AddChild(new HSeparator());
+        AddToggle("Reveal Treasure Caches / 隐藏宝箱常显", cfg.RevealTreasureCaches, v => cfg.RevealTreasureCaches = v);
+        _body.AddChild(MakeLabel(
+            UiText.English
+                ? "Reveal Treasure Caches: shows this year's sealed field caches on the map and at their sites without buying maps (reopen the map to refresh). Opening keeps the normal days, Vitality/Mana and craft costs; guardian beasts must still be beaten."
+                  + (TreasureCaches.Active ? "" : " (Unavailable: game hooks failed to load.)")
+                : "隐藏宝箱常显：无需购买藏宝图，重新打开郡图即可查看当年未取空的宝箱。开启时照常消耗时间、气血或灵力，仍需满足造诣要求或击败守兽。"
+                  + (TreasureCaches.Active ? "" : "（不可用：游戏挂钩加载失败。）"),
             UiType.Tier.Caption, InkSkin.Rooms.Muted));
 
         _body.AddChild(new HSeparator());

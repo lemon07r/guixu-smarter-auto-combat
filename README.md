@@ -1,15 +1,20 @@
-# Smarter Combat AI & QoL / 智能战斗AI与便捷功能 — Guixu: Mortal Realm (V1.1.1)
+# 自动战斗AI、隐藏宝箱常显（修复版）、自动收服与闲谈 / Smarter Combat AI & QoL + Treasure Cache Fix
+
+**从「隐藏宝箱常显」切换？** 本模组独立实现了宝箱常显功能，解决游戏 1.1.1 搬石扣气血却打不开宝箱、击败守兽后还要重复战斗的问题。先停用旧模组并重启游戏，按 **F8 → 隐藏宝箱常显** 开启，再重新打开郡图。
+
+**Switching from Always Visible Treasure Caches?** This independent replacement fixes the repeated vitality loss and guardian fights in game 1.1.1. Disable the old mod, restart, enable **F8 → Reveal Treasure Caches**, then reopen the county map.
 
 A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting `1.1.1`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
 
 **Companion Mods:**
-- [Clear Choices — Mechanical Transparency & Outcome Previews](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
-- [Crafting Optimizer — Smart Fill, Previews & Sourcing](https://steamcommunity.com/sharedfiles/filedetails/?id=3856119153)
+- [奇遇选项效果预览与筑基对比｜明示抉择 / Clear Choices](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
+- [炼丹炼器一键配料与材料查询｜炼制筹算 / Crafting Optimizer](https://steamcommunity.com/sharedfiles/filedetails/?id=3856119153)
 
 ---
 
 ## Features (Player-Only)
 
+- **Reveal Treasure Caches (v0.8.0, off by default)**: Press **F8 → Reveal Treasure Caches**, then reopen the county map. This shows the current year's nonempty caches without buying maps. Visit the site and move the stones, use the required craft, or defeat the guardian. Normal costs and rewards apply. Starting a valid action records that cache as discovered; looking at the map or choosing Leave does not. Turning the option off hides undiscovered caches again. This works independently of combat AI (`revealTreasureCaches` in `config.json`). If switching from **Always Visible Treasure Caches**, disable it and restart the game first. You can continue your existing save.
 - **Zero-Delay Opening & Sharper Movement**: Removes the 0.5s opening freeze (`OpenMin/Max = 0`), re-picks positions faster against human opponents (`0.35–0.5s`, vanilla `0.9–1.1s`), and keeps vanilla timing against beasts, whose melee lunges punish constant repositioning.
 - **Tighter Target Lead**: Leads moving targets by `0.2–0.3s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes. This is the single largest gain in the mod.
 - **School Mechanics Tuning**:
@@ -130,7 +135,7 @@ The game's bundled .NET runtime is used because Harmony 2.4.2 does not support .
 
 ## Installation
 
-1. **Steam Workshop (Recommended)**: Subscribe to [Smarter Auto Combat & Auto-Chat on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850344539), then enable it in **Mods → Installed** and click **Apply & Restart**.
+1. **Steam Workshop (Recommended)**: Subscribe to [Smarter Combat AI & QoL + Treasure Cache Fix](https://steamcommunity.com/sharedfiles/filedetails/?id=3850344539), then enable it in **Mods → Installed** and click **Apply & Restart**.
 2. **From Source / ZIP**:
    - Build `mod/code/smarter.auto_combat.dll` (see [Building from Source](#building-from-source) below; compiled `.dll` files are excluded from git), then either:
      - Pack a `.zip` with `guixu-workshop pack` and drag it into the game's **Mods** screen (or click **Install from File**), or

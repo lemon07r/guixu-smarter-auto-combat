@@ -38,6 +38,9 @@ public sealed class ModConfig
     [JsonPropertyName("autoChat")]
     public bool AutoChat { get; set; } = false;
 
+    [JsonPropertyName("revealTreasureCaches")]
+    public bool RevealTreasureCaches { get; set; } = false;
+
     [JsonPropertyName("autoPet")]
     public bool AutoPet { get; set; } = false;
 

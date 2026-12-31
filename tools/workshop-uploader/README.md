@@ -36,9 +36,11 @@ dotnet run --project tools/workshop-uploader/GuixuWorkshopUploader.csproj -c Rel
 *(Omit `--dry-run` when ready to publish; use `--dry-run` to preview staged directory and metadata.)*
 
 ### 5. Push a new release to an existing Workshop item
+The default bilingual title is `name / nameEn` (Chinese first). Use `--title` for a custom title and `--description-file docs/workshop-description.bbcode` to publish the full listing.
+
 ```bash
 dotnet run --project tools/workshop-uploader/GuixuWorkshopUploader.csproj -c Release -- \
-  upload --mod-dir mod --change-note "v0.1.1: ..." --json
+  upload --mod-dir mod --description-file docs/workshop-description.bbcode --change-note "v0.1.1: ..." --json
 ```
 
 ## Steamworks Native Library Resolution

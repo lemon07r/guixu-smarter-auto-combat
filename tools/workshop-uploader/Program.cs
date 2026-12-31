@@ -306,7 +306,7 @@ internal static class Program
         bool hasName = !string.IsNullOrWhiteSpace(manifest.Name);
         if (hasEn && hasName && !string.Equals(manifest.NameEn, manifest.Name, StringComparison.Ordinal))
         {
-            return $"{manifest.NameEn} / {manifest.Name}";
+            return $"{manifest.Name} / {manifest.NameEn}";
         }
         return hasEn ? manifest.NameEn! : manifest.Name;
     }

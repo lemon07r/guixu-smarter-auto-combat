@@ -319,6 +319,7 @@ internal static partial class Program
 
         RunAutoChatSelfTests(catalog, Check);
         RunAutoGiftsSelfTests(catalog, Check);
+        RunTreasureCacheSelfTests(catalog, Check);
 
         return failures == 0 ? 0 : 1;
     }

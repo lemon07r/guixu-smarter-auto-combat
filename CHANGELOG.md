@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.8.2 (game 1.1.1)
+
+- The Chinese title now names auto-combat, treasure caches, auto-tame and auto-chat. Workshop titles default to Chinese first, followed by English. Gameplay and settings are unchanged.
+
+## v0.8.1 (game 1.1.1)
+
+- Renamed the Workshop listing and in-game mod to **智能战斗AI与便捷功能 + 隐藏宝箱常显（修复版） / Smarter Combat AI & QoL + Treasure Cache Fix**. The Chinese F8 toggle now reads **隐藏宝箱常显**. The Workshop ID, settings and gameplay are unchanged.
+
+## v0.8.0 (game 1.1.1)
+
+- **Reveal Treasure Caches** is a new F8 option, off by default and independent of combat AI. It shows this year's nonempty caches on the county map and at their locations. You can skip buying maps at the Listening Tower.
+- Starting an eligible action at a cache records its location through the game's discovery system. This satisfies the 1.1.1 discovery check when moving stones, breaking a craft seal or winning a guardian fight. The game still handles costs, combat and loot. Browsing the map or leaving a cache alone records nothing.
+- If switching from Always Visible Treasure Caches, disable it and restart before enabling this option. Existing saves work.
+
 ## v0.7.4 (game 1.1.1)
 
 - **v1.1.1 Compatibility**: Rebuilt and self-tested against game **v1.1.1**; bumped `gameVersion` to `1.1.1`.
