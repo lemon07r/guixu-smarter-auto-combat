@@ -16,6 +16,7 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
 
 - **Reveal Treasure Caches (v0.8.0, off by default)**: Press **F8 → Reveal Treasure Caches**, then reopen the county map. This shows the current year's nonempty caches without buying maps. Visit the site and move the stones, use the required craft, or defeat the guardian. Normal costs and rewards apply. Starting a valid action records that cache as discovered; looking at the map or choosing Leave does not. Turning the option off hides undiscovered caches again. This works independently of combat AI (`revealTreasureCaches` in `config.json`). If switching from **Always Visible Treasure Caches**, disable it and restart the game first. You can continue your existing save.
 - **Opening & Movement**: Removes the 0.5s opening freeze (`OpenMin/Max = 0`), re-picks positions every `0.2–0.35s` (vanilla `0.9–1.1s`), and melee fighters keep chasing a target that backs away (`RunningBite`).
+- **Dodge While Attacking (v0.11.0)**: Keeps dodging during casts that allow walking, and attacks while it dodges or backs away. Keeps its distance when all your free attacks are ranged, except with held Light orbs.
 - **Dodging & Guarding (v0.10.0)**: Tries to dodge every hit worth dodging (`DodgePct 100`, vanilla `70`), reacts in `0.05–0.15s` (vanilla `0.2–0.4s`), starts on an enemy windup after `0.05s`, and counts hits of `4%` HP as worth dodging (vanilla `8%`).
 - **Tactical Pause During Auto (v0.10.0, off by default)**: The game only allows Tactical Pause under manual control. With this on, press the game's Tactical Pause key during auto, choose one move, pill or talisman, and resume. Auto takes over again once it is done (`tacticalPauseInAuto` in `config.json`).
 - **Tighter Target Lead**: Leads moving targets by `0.2–0.3s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes.
@@ -69,6 +70,24 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 ## Headless Battle Bench A/B Results
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
+
+### Game `2.3.0` (v0.11.0, 14 schools, 4 skill loadouts)
+
+`--suite mirror,cross,underdog,swarm,group3,boss,volley --seeds 4 --seed-base 910001` for each `--loadout`, on seeds not used for tuning. Economy Mode, Auto-Tame and Auto-Chat were off.
+
+| Suite | Fights | Vanilla win | v0.10.0 win | v0.11.0 win | Paired wins vs. v0.10.0 (v0.11.0 only / v0.10.0 only) |
+|---|---|---|---|---|---|
+| **mirror** | 224 | 54.0% | 83.5% | 84.4% | 30 / 28 |
+| **cross** | 2,912 | 51.4% | 70.2% | **74.9%** | 421 / 283 |
+| **underdog** | 224 | 22.8% | 50.0% | **60.3%** | 54 / 31 |
+| **swarm** | 224 | 17.4% | 29.0% | **37.1%** | 36 / 18 |
+| **boss** | 896 | 48.2% | 65.2% | **79.6%** | 141 / 12 |
+| **all five** | 4,480 | 47.8% | 66.8% | **73.7%** | 682 / 372 |
+| **volley** | 896 | 46.8% | 47.9% | **67.7%** | 197 / 19 |
+
+Mirror duels are within noise. Wind (66.9% → 83.1%), Five Elements (65.0% → 80.6%) and Metal (46.9% → 59.1%) gain most. Puppet (60.3% → 59.7%), Ice and Light are about unchanged. All three versions win every `group3` fight.
+
+With a pet or ally (`--pet-bench`, 14 setups of 16 fights), the player AI raises wins from 57.6% to 79.9% (v0.10.0: 69.2%). Beast AI on top of it changes little (77.6% → 78.6%).
 
 ### Game `2.3.0` (v0.10.0, 14 schools, 4 skill loadouts)
 

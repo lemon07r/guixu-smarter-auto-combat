@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.0 (game 2.3.0, `bugbeta` branch)
+
+- **Dodge and attack at the same time.** The original auto AI stops looking for hits to dodge while it casts, although most moves let you walk, and it stops attacking while it dodges or backs away. Your character now does both.
+- **Keeps its distance when it should.** If all your free attacks are ranged, auto fights from range even with a melee move equipped. Held Light orbs are the exception, because they land better up close.
+- **Smaller changes:** it stands closer to full reach, lets free attacks compete with Mana skills, and waits up to a second for a combo's setup.
+- On 4,480 fights never used for tuning, wins rise from 47.8% (original) and 66.8% (v0.10.0) to **73.7%**. Against the four volley beasts, where v0.10.0 was weak, wins rise from 46.8% and 47.9% to **67.7%**. Puppet (60.3% to 59.7%) and Ice (79.4% to 80.0%) are about unchanged.
+- These changes also apply to companions if you turned on Companion AI, except attacking while dodging, which is for your character only.
+
 ## v0.10.0 (game 2.3.0, `bugbeta` branch)
 
 - **Stronger player AI**, retuned for 2.3.0's moving casts, aimed volleys and smarter enemies. It tries to dodge every hit worth dodging, reacts in 0.05-0.15 s, repositions every 0.2-0.35 s against every kind of foe, and melee fighters chase a retreating target. On 4,480 fights never used for tuning, wins rise from 46.5% (original) and 61.3% (v0.9.2) to 67.6%. Against the four beasts that gained volleys in 2.3.0 it wins about 2 points less often than v0.9.2 (58.9% vs. 61.2%), still slightly more than the original.

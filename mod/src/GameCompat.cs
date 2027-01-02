@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Godot;
+using Guixu.Stage.Combat;
 using Xgame.Application.Society;
 using Xgame.Domain.World;
 using Xgame.GodotPresentation.Ui;
@@ -48,6 +49,15 @@ internal static class GameCompat
 
     // Brains.Shining returns an int bit mask on older builds and a SlotMask struct on 2.2.x. -1 means no slot.
     public static int FirstSlot<T>(T mask) where T : struct => SlotReader<T>.First(mask);
+
+    public static readonly Func<CombatCommand, int> HeldSlot = BuildHeldSlot();
+
+    private static Func<CombatCommand, int> BuildHeldSlot()
+    {
+        var command = Expression.Parameter(typeof(CombatCommand));
+        var mask = Expression.Property(command, "HeldSlots");
+        return Expression.Lambda<Func<CombatCommand, int>>(Expression.Call(typeof(GameCompat), nameof(FirstSlot), new[] { mask.Type }, mask), command).Compile();
+    }
 
     private static class SlotReader<T> where T : struct
     {

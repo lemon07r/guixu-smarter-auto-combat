@@ -110,7 +110,7 @@ internal static class DodgeCasting
         {
             return;
         }
-        bool backing = !_choseSkill && brain.KeepRange && GameCompat.FirstSlot(__result.HeldSlots) < 0
+        bool backing = !_choseSkill && brain.KeepRange && GameCompat.HeldSlot(__result) < 0
             && Retreats(__result.Move, _position(self), _position(target));
         if (!_evading && !backing)
         {
@@ -132,7 +132,7 @@ internal static class DodgeCasting
             return;
         }
         var next = _skillIntent(self, target, units, setup, threats, rng, pace, __result);
-        int index = GameCompat.FirstSlot(next.HeldSlots);
+        int index = GameCompat.HeldSlot(next);
         if (index >= 0 && !_rootsBody(self, StageAccess.SlotSpec(_acting(skills.GetValue(index)!, self)), setup))
         {
             __result = next;

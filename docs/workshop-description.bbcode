@@ -5,14 +5,13 @@
 [h2]简体中文[/h2]
 让自动战斗更会打，并附带一批省事功能。只改进你和你的灵兽，不改敌人、技能数值和手动操作。按 [b]F8[/b] 打开设置。
 
-[b]v0.10.0（适配 2.3.0）[/b]
+[b]v0.11.0（适配 2.3.0）[/b]
 [list]
-[*]自动战斗更强：躲招更快，走位更勤，近战会追着后退的敌人打。
-[*]新选项「自动战斗中可战术暂停」（默认关闭）：自动战斗时按战术暂停键，选一招放出去，放完自动接着打。
-[*]「进战自动开启」改为进入战斗画面时生效，开场安排好的招式不会丢。
-[*]修复：灵力节约遇到「自动不耗道具」时可能站着不动；读档后可能不再自动抚摸。
+[*]边打边躲：原版自动出招时不躲、躲招时不出招，现在两样同时做，后退时也继续打。
+[*]不耗灵力的攻击全是远程时，会主动保持距离（光系蓄力光球除外，近身更准）。
+[*]修好 v0.10.0 对弹幕妖兽偏弱的问题。
 [/list]
-[b]实测[/b]（游戏自带战斗模拟，同种子对比原版自动，4480 场，种子未用于调参）：总胜率 46.5% → [b]67.6%[/b]，14 个流派都有提升。同境界 55.7% → 80.2%，越级 27.2% → 55.4%，首领 46.0% → 64.4%，一对四 21.7% → 30.1%。对 2.3.0 新增弹幕的四种妖兽，胜率比 v0.9.2 低约 2 个百分点，仍略高于原版。旧版公布的灵兽数据测法有误，现已作废重测：有灵兽或队友同战时胜率 56.6% → 65.3%；带灵兽的场次再开灵兽 AI，60.5% → 65.9%。
+[b]实测[/b]（游戏自带战斗模拟，同种子对比，4480 场，种子未用于调参）：总胜率 原版 47.8% → v0.10.0 66.8% → [b]73.7%[/b]。首领 48.2% → 65.2% → 79.6%，越级 22.8% → 50.0% → 60.3%，一对四 17.4% → 29.0% → 37.1%。弹幕妖兽另测 896 场：46.8% → 47.9% → 67.7%。傀儡、冰、光三系与上一版基本持平。
 
 [b]功能[/b]
 [list]
@@ -26,14 +25,13 @@
 [h2]English[/h2]
 Makes auto-battle fight better and adds time-savers. It only improves you and your spirit beasts. Enemies, skill numbers and manual control stay the same. Press [b]F8[/b] for settings.
 
-[b]v0.10.0 (game 2.3.0)[/b]
+[b]v0.11.0 (game 2.3.0)[/b]
 [list]
-[*]Stronger auto-battle: dodges sooner, repositions more often, and melee fighters chase a retreating target.
-[*]New option, Tactical Pause During Auto (off by default): press the Tactical Pause key during auto, pick one move, and auto carries on after it.
-[*]Auto-Start now begins with the battle screen, so a move planned at the start isn't lost.
-[*]Fixed: Mana Economy could leave you standing still when auto may use no items; Auto-Pet could stop working after loading a save.
+[*]Dodges and attacks at the same time. The original auto doesn't dodge while casting or attack while dodging. It also keeps attacking while backing away.
+[*]Keeps its distance when all your free attacks are ranged (except held Light orbs, which land better up close).
+[*]Fixes v0.10.0's weakness against volley beasts.
 [/list]
-[b]Results[/b] (the game's own battle simulation against the original auto AI, 4,480 fights on the same seeds, not used for tuning): wins 46.5% → [b]67.6%[/b], better for all 14 schools. Same realm 55.7% → 80.2%, stronger foe 27.2% → 55.4%, bosses 46.0% → 64.4%, 1v4 21.7% → 30.1%. Against the four beasts that gained volleys in 2.3.0 it wins about 2 points less often than v0.9.2, still slightly ahead of the original. Older pet results were measured wrongly and are withdrawn; the README has new ones.
+[b]Results[/b] (the game's own battle simulation, same seeds, 4,480 fights not used for tuning): wins go from 47.8% (original) and 66.8% (v0.10.0) to [b]73.7%[/b]. Bosses 48.2% → 65.2% → 79.6%, stronger foe 22.8% → 50.0% → 60.3%, 1v4 17.4% → 29.0% → 37.1%. Volley beasts, 896 separate fights: 46.8% → 47.9% → 67.7%. Puppet, Ice and Light are about level with the last version.
 
 [b]Features[/b]
 [list]

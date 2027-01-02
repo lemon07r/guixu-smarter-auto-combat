@@ -6,6 +6,7 @@ Harmony code mod for Guixu. Improves the game's own auto-combat AI and adds smal
 
 - `mod/src/SmarterAutoMod.cs`: entry point, hotkey, installs each feature separately.
 - `SmartCombatPatches.cs`, `SmartBrainFactory.cs`: player AI. Hooks on `Brains` and `CombatWorld`, and the tuned `BrainSpec`.
+- `DodgeCasting.cs`: dodging during casts and attacking while dodging. Binds separately, so it can fail alone.
 - `AutoHandoff.cs`: Auto-Start, and Tactical Pause during auto. Both hook `BattleScreen`.
 - `GameCompat.cs`: game members whose signature differs between the default branch and `bugbeta`.
 - `OldGameNotice.cs`: main-menu note shown while the game is older than the mod.
@@ -17,7 +18,7 @@ Harmony code mod for Guixu. Improves the game's own auto-combat AI and adds smal
 
 ## Changing the AI
 
-Keep a change only if paired fights show a gain on seeds that were not used for tuning. Tune on `--seed-base 10001` or `20001`, then confirm on `50000`. `730001` was used once for the v0.10.0 figures; pick a new base for the next release. Check all four `--loadout`s and `--suite volley`, which is not in the default list. Tried on 2.2.3 and dropped: `HoldGround` for the player (+0.2 points of win rate, within noise).
+Keep a change only if paired fights show a gain on seeds that were not used for tuning. Tune on `--seed-base 10001` or `20001`, then confirm on `50000`. `730001` was used for the v0.10.0 figures and `910001` for v0.11.0; pick a new base for the next release. Check all four `--loadout`s and `--suite volley`, which is not in the default list. Tried on 2.2.3 and dropped: `HoldGround` for the player (+0.2 points of win rate, within noise).
 
 ## Build and verify
 
