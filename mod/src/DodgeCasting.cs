@@ -20,6 +20,8 @@ internal static class DodgeCasting
     private static Func<object, SkillSpec, CombatSetup, bool> _rootsBody = null!;
     private static Func<object, object, object, CombatSetup, object, object, object, CombatCommand, CombatCommand> _skillIntent = null!;
     private static Func<object, object, object> _acting = null!;
+    private static Func<object, int?> _intent = null!;
+    private static Func<object, Spot> _position = null!;
 
     // What vanilla did during the current Decide call.
     [ThreadStatic] private static object? _target;
@@ -39,6 +41,8 @@ internal static class DodgeCasting
             _rootsBody = Call<Func<object, SkillSpec, CombatSetup, bool>>(brains, "RootsBody");
             _skillIntent = Call<Func<object, object, object, CombatSetup, object, object, object, CombatCommand, CombatCommand>>(brains, "SkillIntent");
             _acting = Call<Func<object, object, object>>(brains.Assembly.GetType("Guixu.Stage.Combat.SkillSlot", true)!, "Acting");
+            _intent = StageAccess.PropGetter<int?>(unit, "Intent");
+            _position = StageAccess.PropGetter<Spot>(unit, "Position");
             Patch(own, brains, "Decide", nameof(DecidePrefix), nameof(DecidePostfix));
             Patch(own, brains, "PickTarget", null, nameof(PickTargetPostfix));
             Patch(own, brains, "SkillIntent", nameof(SkillIntentPrefix), null);
@@ -99,12 +103,15 @@ internal static class DodgeCasting
     // Vanilla neither attacks nor leads its aim while dodging, and stops shooting while it backs away to its range.
     private static void DecidePostfix(object self, object units, CombatSetup setup, object threats, object rng, object pace, ref CombatCommand __result)
     {
-        if (_target is not { } target || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self) || __result.Dash || __result.Flee || __result.UseItem != null)
+        var target = _target;
+        _target = null;
+        if (target == null || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self) || __result.Dash || __result.Flee || __result.UseItem != null
+            || StageAccess.Start(self).Brain is not { } brain || brain.Style == BrainStyle.Script)
         {
             return;
         }
-        bool backing = !_choseSkill && __result.Move != default && GameCompat.FirstSlot(__result.HeldSlots) < 0
-            && StageAccess.Start(self).Brain is { KeepRange: true };
+        bool backing = !_choseSkill && brain.KeepRange && GameCompat.FirstSlot(__result.HeldSlots) < 0
+            && Retreats(__result.Move, _position(self), _position(target));
         if (!_evading && !backing)
         {
             return;
@@ -118,21 +125,22 @@ internal static class DodgeCasting
         {
             return;
         }
-        var next = _skillIntent(self, target, units, setup, threats, rng, pace, __result);
-        int index = GameCompat.FirstSlot(next.HeldSlots);
-        if (index < 0)
+        // A move planned before an economy or talisman setting changed would skip the usual check.
+        var skills = StageAccess.SkillsArray(self);
+        if (_intent(self) is { } planned && SmartCombatPatches.IsSkillBlocked(self, StageAccess.SlotSpec(skills.GetValue(planned)!), setup))
         {
             return;
         }
-        // A move planned before a setting changed skips the usual check, so look again.
-        object slot = StageAccess.SkillsArray(self).GetValue(index)!;
-        var spec = StageAccess.SlotSpec(slot);
-        if (!_rootsBody(self, spec, setup) && !SmartCombatPatches.IsSkillBlocked(self, spec, setup)
-            && !SmartCombatPatches.IsSkillBlocked(self, StageAccess.SlotSpec(_acting(slot, self)), setup))
+        var next = _skillIntent(self, target, units, setup, threats, rng, pace, __result);
+        int index = GameCompat.FirstSlot(next.HeldSlots);
+        if (index >= 0 && !_rootsBody(self, StageAccess.SlotSpec(_acting(skills.GetValue(index)!, self)), setup))
         {
             __result = next;
         }
     }
+
+    private static bool Retreats(Spot move, Spot self, Spot target) =>
+        move.X * (self.X - target.X) + move.Z * (self.Z - target.Z) > 0.0;
 
     private static void Patch(Harmony harmony, Type type, string name, string? prefix, string? postfix, string? finalizer = null)
     {
