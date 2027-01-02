@@ -267,8 +267,14 @@ public static class ProbeMod
             string was = Tray(); Buttons("CraftOptPlanBtn").First().EmitSignal(BaseButton.SignalName.Pressed); await Wait(150);
             var other = Buttons("").LastOrDefault(b => b.Text.StartsWith("省料") || b.Text.StartsWith("Economy")); other?.EmitSignal(BaseButton.SignalName.Pressed); await Wait(150);
             Log("planner " + string.Join(" | ", All(B.GetTree().Root).OfType<Label>().Where(l => l.IsVisibleInTree() && (l.Text.Contains("方案") || l.Text.StartsWith("Plan"))).Select(l => l.Text).Take(4)));
-            var apply = Buttons("").FirstOrDefault(b => b.Text.Contains("填入锻台") || b.Text.Contains("填入第一种") || b.Text.Contains("Apply")); await Shot(P + "-planner");
+            var apply = Buttons("").FirstOrDefault(b => b.Text.Contains("替换整盘") || b.Text.StartsWith("Replace Tray")); await Shot(P + "-planner");
             if (apply == null || apply.Disabled) { Log("planner apply " + (apply == null ? "missing" : "off")); await KeyPress(Key.Escape); return; }
+            // A setting changed while the window is open: the old plan must not be applied.
+            var craft = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "crafting.optimizer");
+            AccessTools.Method(craft.GetType("CraftingOptimizer.CraftingUiPatches"), "SettingsChanged").Invoke(null, null);
+            if (GodotObject.IsInstanceValid(apply)) { apply.EmitSignal(BaseButton.SignalName.Pressed); await Wait(2); }
+            Log($"{(Tray() == was ? "" : "FAIL ")}planner after a setting change: tray {(Tray() == was ? "untouched" : Tray())}"); await Shot(P + "-replan"); await Wait(150);
+            apply = Buttons("").FirstOrDefault(b => b.Text.Contains("替换整盘") || b.Text.StartsWith("Replace Tray")); if (apply == null) { Log("FAIL planner did not plan again"); return; }
             apply.EmitSignal(BaseButton.SignalName.Pressed); await Wait(40); Log($"planner applied: {was} -> {Tray()}"); await Shot(P + "-applied");
             await KeyPress(Key.Escape); await Wait(10); if (!room.IsVisibleInTree()) { Call(screen, "TryOpenBuildingRoom", hits[0].Slot); await Wait(30); }
             // Hover a real material tile, then press the sourcing key. The game binds the same key to quick load.
