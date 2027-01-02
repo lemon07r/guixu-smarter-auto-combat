@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.2 (game 2.2.4, `bugbeta` branch)
+
+- **Older game notice**: if your game is older than the mod is made for, the main menu says so and explains how to switch to the newest branch. It disappears once the game catches up.
+- Tooling: `verify.sh` checks the game members used by every mod it is given. Gaps on an older game build now warn instead of failing.
+
 ## v0.9.1 (game 2.2.4 `bugbeta`; older default-branch versions expected to work)
 
 - **Comms Talisman opens again on older game versions** (reported as 「更新靈符打不開」). v0.9.0 was built for 2.2.3 and called a button style method that older game versions don't have, so the talisman and the F8 panel failed to open there. Separately, it needed 2.2.x's new skill slot type, so the smart combat AI turned itself off on older versions. One build now adapts to both.

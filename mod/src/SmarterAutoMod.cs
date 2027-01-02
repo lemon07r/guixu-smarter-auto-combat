@@ -38,6 +38,7 @@ public static class SmarterAutoMod
             Console.WriteLine("GUIXU_SMARTER_AUTO_COMBAT_DISABLED: " + ex.Message);
         }
         SmartCombatPatches.ApplyAutoStart(harmony);
+        GuixuModShared.OldGameNotice.Install(harmony, context.Folder);
 
         try
         {

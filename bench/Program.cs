@@ -58,8 +58,8 @@ internal static partial class Program
 
         if (args.Contains("--check-refs"))
         {
-            return GuixuBench.ReferenceCheck.Run(Path.Combine(modDir, "code", "smarter.auto_combat.dll"),
-                args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray()) ? 0 : 1;
+            var paths = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
+            return GuixuBench.ReferenceCheck.Run(paths[0], paths.Skip(1).SelectMany(dir => Directory.GetFiles(Path.Combine(dir, "code"), "*.dll")).ToArray()) ? 0 : 1;
         }
 
         if (args.Contains("--verify-loader"))

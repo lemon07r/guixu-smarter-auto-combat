@@ -13,12 +13,17 @@ dotnet build bench/SmarterAutoBench.csproj -c Release -v q "${props[@]}"
 run() { "$GAME_DIR/dotnet/dotnet" --roll-forward Major bench/bin/Release/net8.0/SmarterAutoBench.dll "$@"; }
 run --self-test
 run --verify-loader "$PWD/mod"
-# Players on the default branch get this same DLL, so its game members must also exist in an older build.
-# The Linux data folder usually holds one; set GUIXU_COMPAT_BIN to use another.
+run --check-refs "$GAME_BIN" "$PWD/mod" "$@"
+# Players on an older branch get the same DLLs. Older branches are best effort, so gaps there only warn.
+# The Linux data folder usually holds an older build; set GUIXU_COMPAT_BIN to use another.
 COMPAT_BIN="${GUIXU_COMPAT_BIN:-$GAME_DIR/data_Xgame_linuxbsd_x86_64}"
-run --check-refs "$GAME_BIN" "$COMPAT_BIN"
-if cmp -s "$GAME_BIN/Xgame.dll" "$COMPAT_BIN/Xgame.dll"; then
-  echo "WARNING: $COMPAT_BIN is the same build; older game versions were not checked." >&2
+if [ -f "$COMPAT_BIN/Xgame.dll" ] && ! cmp -s "$GAME_BIN/Xgame.dll" "$COMPAT_BIN/Xgame.dll"; then
+  run --check-refs "$COMPAT_BIN" "$PWD/mod" "$@" || echo "WARNING: some features will not work on the older build in $COMPAT_BIN." >&2
+else
+  echo "WARNING: no older game build in $COMPAT_BIN, so older versions were not checked." >&2
 fi
+for dir in "$@"; do
+  [ ! -f "$dir/src/OldGameNotice.cs" ] || cmp mod/src/OldGameNotice.cs "$dir/src/OldGameNotice.cs"
+done
 [ $# -eq 0 ] || run --verify-loader "$PWD/mod" "$@"
 echo "OK: $(grep -oE '"Xgame/[^"]+"' "$GAME_BIN/Xgame.deps.json" | head -1)"

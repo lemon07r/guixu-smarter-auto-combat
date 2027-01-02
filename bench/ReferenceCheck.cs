@@ -7,13 +7,13 @@ using Mono.Cecil;
 namespace GuixuBench;
 
 // The loader only proves that hooks bind. A game member missing from another build throws later, when the method that
-// uses it first runs, so this resolves every member the shipped DLL refers to against each given game build.
+// uses it first runs, so this resolves every member the shipped DLLs refer to against the given game build.
 internal static class ReferenceCheck
 {
-    public static bool Run(string modDll, IReadOnlyList<string> gameBins)
+    public static bool Run(string gameBin, IReadOnlyList<string> modDlls)
     {
-        bool ok = gameBins.Count > 0;
-        foreach (string gameBin in gameBins)
+        bool ok = modDlls.Count > 0;
+        foreach (string modDll in modDlls)
         {
             using var resolver = new DefaultAssemblyResolver();
             resolver.AddSearchDirectory(gameBin);
@@ -25,7 +25,7 @@ internal static class ReferenceCheck
             {
                 Console.Error.WriteLine("FAIL: missing " + name);
             }
-            Console.WriteLine($"{(missing.Count == 0 ? "PASS" : "FAILED")}: game members in {Path.GetFileName(gameBin.TrimEnd('/'))}, missing={missing.Count}");
+            Console.WriteLine($"{(missing.Count == 0 ? "PASS" : "FAILED")}: {Path.GetFileName(modDll)} against {Path.GetFileName(gameBin.TrimEnd('/'))}, missing={missing.Count}");
             ok &= missing.Count == 0;
         }
         return ok;
