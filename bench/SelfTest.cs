@@ -164,10 +164,10 @@ internal static partial class Program
                         var setup = BattleBench.Begin(MakeMatchup("self-test", Human(kit, foundation), player).Slots, BattleBenchMode.Spar, catalog, seed).Session.Setup;
                         string me = setup.Units.First(u => u.IsPlayer).Id;
                         var world = new CombatWorld(setup);
-                        for (int step = 0; step < 1200 && world.Status == CombatStatus.Running && world.Waiting == null; step++)
+                        for (int step = 0; step < 3600 && world.Status == CombatStatus.Running && world.Waiting == null; step++)
                         {
                             EvadeProbe.Dodging = false;
-                            world.Advance(0.05, CombatCommand.None with { Auto = true });
+                            world.Advance(1.0 / world.Rate, CombatCommand.None with { Auto = true });
                             bool cast = world.DrainEvents().Any(e => e.Kind == CombatEventKind.Cast && e.Source == me);
                             if (cast && EvadeProbe.Dodging) attacks++;
                         }
