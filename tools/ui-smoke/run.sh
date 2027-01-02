@@ -17,7 +17,7 @@ rsync -a --delete "$GAME_DIR/data_Xgame_linuxbsd_x86_64/" "$W/game/data_Xgame_li
 python3 "$GAME_DIR/sync-native-data.py" "$W/game"
 rsync -a --exclude bin --exclude obj "$here/" "$W/build/"
 dotnet build "$W/build/zz.probe.csproj" -c Release -v q "-p:GameBin=$GAME_DIR/data_Xgame_windows_x86_64" "-p:OutputPath=$W/mods/zz.probe/code/"
-echo '{"id":"zz.probe","name":"probe","author":"x","version":"0.0.1","description":"x","gameVersion":"2.2.3","dependencies":[]}' > "$W/mods/zz.probe/mod.json"
+echo '{"id":"zz.probe","name":"probe","author":"x","version":"0.0.1","description":"x","gameVersion":"2.2.4","dependencies":[]}' > "$W/mods/zz.probe/mod.json"
 ids='"zz.probe"'
 for dir in "$@"; do
   id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$dir/mod.json")"

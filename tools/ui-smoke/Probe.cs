@@ -51,6 +51,7 @@ public static class ProbeMod
     {
         for (int i = 0; i < 6000 && !(System.IO.File.ReadAllText(Dir + "/../run-" + Tag + ".log").Contains("menu-ready")); i += 30) await Wait(30);
         await Wait(120); Log("screen " + router.CurrentControl?.GetType().Name); await Shot("00-menu");
+        foreach (var b in Buttons("").Where(b => b.Text is "知道了" or "Got it")) b.EmitSignal(BaseButton.SignalName.Pressed);
         await Step("keys", async () => { foreach (var (k, n) in new[] { (Key.F6, "F6"), (Key.F7, "F7"), (Key.F8, "F8") }) { await KeyPress(k); await Shot("01-panel-" + n); Log(n + " top nodes " + string.Join(",", B.GetTree().Root.GetChildren().Concat(B.GetChildren()).TakeLast(4).Select(x => x.Name + ":" + x.GetType().Name))); await KeyPress(k); await Wait(5); } });
         await Step("world", async () =>
         {
@@ -67,7 +68,26 @@ public static class ProbeMod
                 await Step("room " + disc, () => Room(router, w, content, disc, hit.Select(h => (h.i.LocationId, h.s)).ToList()));
             }
         });
+        await Step("comms", () => Comms(router));
         Log("DONE"); B.GetTree().Quit();
+    }
+    // Opens the Comms Talisman the way the HUD button does, without and with a pending gift.
+    static async Task Comms(ScreenRouter router)
+    {
+        foreach (bool gift in new[] { false, true })
+        {
+            var w = F<WorldSnapshot>(B, "_activeWorld")!; var content = F<IContentCatalog>(B, "_content")!;
+            var sender = w.Characters.First(c => c.PersonId != w.PlayerPersonId && c.IsAlive);
+            var item = content.Items.All.First(i => i.Tier == 1 && i.BaseValueStones > 0 && !i.IsBound);
+            var letters = gift ? new[] { new PlayerLetter("probe.gift", "gift", sender.PersonId, w.CurrentDate, "craft:made", Gift: new ItemStack(item.Id, 1)) } : Array.Empty<PlayerLetter>();
+            Call(B, "AdoptWorld", w with { Letters = letters }); router.Navigate(ScreenId.Location); await Wait(120);
+            var desk = F<CommsDesk>(router.CurrentControl!, "_commsDesk")!; string n = gift ? "61-comms-gift" : "60-comms";
+            desk.Open(); await Wait(20);
+            var rows = All(desk.Panel).FirstOrDefault(x => x.Name == "CommsList")?.GetChildCount() ?? 0;
+            var thread = All(desk.Panel).OfType<Control>().Any(x => x.Name == "CommsThreadPane" && x.IsVisibleInTree());
+            Log((desk.Panel.IsVisibleInTree() && rows > 0 && thread ? "" : "FAIL ") + $"{n}: visible {desk.Panel.IsVisibleInTree()}, {rows} rows, buttons " + string.Join(" | ", Buttons("Smarter").Select(b => b.Name + "=" + b.Text + (b.Disabled ? "(off)" : ""))));
+            await Shot(n); desk.Panel.Hide();
+        }
     }
     static async Task Room(ScreenRouter router, WorldSnapshot w, IContentCatalog content, string disc, List<(string Loc, LocationSlotDefinition Slot)> hits)
     {

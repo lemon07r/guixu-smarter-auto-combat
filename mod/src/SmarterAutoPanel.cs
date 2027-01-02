@@ -343,7 +343,7 @@ internal static class SmarterAutoPanel
             UiType.Apply(acceptAllBtn, UiType.Tier.Action);
             if (hasPending)
             {
-                InkSkin.Golden(acceptAllBtn);
+                GameCompat.Golden(acceptAllBtn);
             }
             else
             {
@@ -456,7 +456,7 @@ internal static class SmarterAutoPanel
         UiType.Apply(btn, UiType.Tier.Action);
         if (highlighted)
         {
-            InkSkin.Golden(btn);
+            GameCompat.Golden(btn);
         }
         else
         {

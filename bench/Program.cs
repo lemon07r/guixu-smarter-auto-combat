@@ -56,6 +56,12 @@ internal static partial class Program
         string pckPath = Path.Combine(gameDir, "GuixuMortalRealm.pck");
         string modDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../mod"));
 
+        if (args.Contains("--check-refs"))
+        {
+            return GuixuBench.ReferenceCheck.Run(Path.Combine(modDir, "code", "smarter.auto_combat.dll"),
+                args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray()) ? 0 : 1;
+        }
+
         if (args.Contains("--verify-loader"))
         {
             return VerifyHotkeyParsing()

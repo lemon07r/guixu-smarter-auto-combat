@@ -37,9 +37,11 @@ public static class SmartCombatPatches
 
         PatchMethod(harmony, AccessTools.Method(brains, "Fits"),
             postfix: nameof(FitsPostfix));
-        PatchMethod(harmony, AccessTools.Method(brains, "Shining"),
-            prefix: nameof(ShiningPrefix),
-            postfix: nameof(ShiningPostfix));
+        var shining = AccessTools.Method(brains, "Shining")
+            ?? throw new MissingMethodException("Brains.Shining not found");
+        harmony.Patch(shining,
+            prefix: new HarmonyMethod(AccessTools.Method(typeof(SmartCombatPatches), nameof(ShiningPrefix), generics: new[] { shining.ReturnType })),
+            postfix: new HarmonyMethod(AccessTools.Method(typeof(SmartCombatPatches), nameof(ShiningPostfix), generics: new[] { shining.ReturnType })));
         PatchMethod(harmony, AccessTools.Method(brains, "StandSlot"),
             postfix: nameof(StandSlotPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "Evade"),
@@ -286,7 +288,7 @@ public static class SmartCombatPatches
     }
 
     // Light-school beams bypass Fits; suppress them cleanly when blocked and clear ShineSlot so HoldsStill doesn't root.
-    private static bool ShiningPrefix(object self, CombatSetup setup, ref SlotMask __result)
+    private static bool ShiningPrefix<T>(object self, CombatSetup setup, ref T __result) where T : struct
     {
         if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
@@ -315,22 +317,22 @@ public static class SmartCombatPatches
             return true;
         }
         StageAccess.SetShineSlot(self, -1);
-        __result = SlotMask.None;
+        __result = default;
         return false;
     }
 
-    private static void ShiningPostfix(object self, CombatSetup setup, ref SlotMask __result)
+    private static void ShiningPostfix<T>(object self, CombatSetup setup, ref T __result) where T : struct
     {
-        if (__result.IsEmpty || !ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
         {
             return;
         }
-        int idx = __result.FirstSlot;
+        int idx = GameCompat.FirstSlot(__result);
         var skills = StageAccess.SkillsArray(self);
         if (idx >= 0 && idx < skills.Length && skills.GetValue(idx) is { } slot && IsSkillBlocked(self, StageAccess.SlotSpec(slot), setup))
         {
             StageAccess.SetShineSlot(self, -1);
-            __result = SlotMask.None;
+            __result = default;
         }
     }
 

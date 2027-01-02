@@ -130,6 +130,11 @@ internal static class AutoGifts
             _commsContacts = AccessTools.Field(comms, "_contacts")
                 ?? throw new MissingFieldException(comms.FullName, "_contacts");
 
+            if (!GameCompat.CanRecordGift)
+            {
+                throw new MissingMethodException(nameof(InteractionOutcomeService), "RecordGift");
+            }
+
             _bound = true;
             return true;
         }
@@ -388,7 +393,7 @@ internal static class AutoGifts
 
             if (sender != null && sender.IsAlive && letter.Kind != "repay")
             {
-                outcomes.RecordGift(relations, messages, currentDate, letter.PersonId, player, gift.ItemId, world.WorldSeed, player.PersonId, sender);
+                GameCompat.RecordGift(outcomes, relations, messages, currentDate, letter.PersonId, player, gift.ItemId, world.WorldSeed, player.PersonId, sender);
             }
 
             if (letter.GiftStones > 0)
@@ -628,111 +633,118 @@ internal static class AutoGifts
     {
         try
         {
-            var left = __instance.FindChild("CommsLeft", recursive: true, owned: false) as VBoxContainer;
-            var scroll = left?.FindChild("CommsListScroll", recursive: false, owned: false) as Control;
-            if (left == null || scroll == null)
-            {
-                return;
-            }
-
-            var widgets = Widgets.GetOrCreateValue(__instance);
-            if (widgets.Bar != null && GodotObject.IsInstanceValid(widgets.Bar))
-            {
-                return;
-            }
-
-            var bar = new VBoxContainer
-            {
-                Name = "SmarterAutoGiftsBar",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-            };
-            bar.AddThemeConstantOverride("separation", 8);
-            left.AddChild(bar);
-            left.MoveChild(bar, scroll.GetIndex());
-
-            var row = new HBoxContainer
-            {
-                Name = "SmarterAutoGiftsRow",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-            };
-            row.AddThemeConstantOverride("separation", 8);
-            bar.AddChild(row);
-
-            var acceptBtn = new Button
-            {
-                Name = "SmarterAcceptAllGifts",
-                FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(0f, 52f),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                ClipText = true
-            };
-            UiType.Apply(acceptBtn, UiType.Tier.Body, UiType.Role.Body);
-            acceptBtn.Pressed += () => OnCommsAcceptPressed(__instance);
-            row.AddChild(acceptBtn);
-
-            var sellBtn = new Button
-            {
-                Name = "SmarterSellAllGifts",
-                FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(0f, 52f),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                ClipText = true
-            };
-            UiType.Apply(sellBtn, UiType.Tier.Body, UiType.Role.Body);
-            sellBtn.Pressed += () => OnCommsSellPressed(__instance);
-            row.AddChild(sellBtn);
-
-            var banner = new PanelContainer
-            {
-                Name = "SmarterGiftsBanner",
-                Visible = false,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-            };
-            bar.AddChild(banner);
-
-            var bannerRow = new HBoxContainer
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-            };
-            bannerRow.AddThemeConstantOverride("separation", 8);
-            banner.AddChild(bannerRow);
-
-            var bannerLabel = new Label
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart
-            };
-            UiType.Apply(bannerLabel, UiType.Tier.Caption, UiType.Role.Body);
-            bannerRow.AddChild(bannerLabel);
-
-            var dismissBtn = new Button
-            {
-                Text = "×",
-                FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(36f, 36f),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
-            };
-            UiType.Apply(dismissBtn, UiType.Tier.Body, UiType.Role.Body);
-            InkSkin.VenueButton(dismissBtn);
-            dismissBtn.Pressed += () =>
-            {
-                widgets.BannerText = null;
-                UpdateCommsWidgets(__instance);
-            };
-            bannerRow.AddChild(dismissBtn);
-
-            widgets.Bar = bar;
-            widgets.AcceptBtn = acceptBtn;
-            widgets.SellBtn = sellBtn;
-            widgets.Banner = banner;
-            widgets.BannerLabel = bannerLabel;
-
-            UpdateCommsWidgets(__instance);
+            BuildCommsWidgets(__instance);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("GUIXU_SMARTER_AUTO_GIFTS_UI_ERROR: " + ex.Message);
+            RemoveCommsWidgets(__instance, ex);
         }
+    }
+
+    // Not inlined, for the same reason as UpdateCommsWidgets.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void BuildCommsWidgets(CommsPanel panel)
+    {
+        var left = panel.FindChild("CommsLeft", recursive: true, owned: false) as VBoxContainer;
+        var scroll = left?.FindChild("CommsListScroll", recursive: false, owned: false) as Control;
+        if (left == null || scroll == null)
+        {
+            return;
+        }
+
+        var widgets = Widgets.GetOrCreateValue(panel);
+        if (widgets.Bar != null && GodotObject.IsInstanceValid(widgets.Bar))
+        {
+            return;
+        }
+
+        var bar = new VBoxContainer
+        {
+            Name = "SmarterAutoGiftsBar",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        bar.AddThemeConstantOverride("separation", 8);
+        left.AddChild(bar);
+        left.MoveChild(bar, scroll.GetIndex());
+
+        var row = new HBoxContainer
+        {
+            Name = "SmarterAutoGiftsRow",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        row.AddThemeConstantOverride("separation", 8);
+        bar.AddChild(row);
+
+        var acceptBtn = new Button
+        {
+            Name = "SmarterAcceptAllGifts",
+            FocusMode = Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(0f, 52f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipText = true
+        };
+        UiType.Apply(acceptBtn, UiType.Tier.Body, UiType.Role.Body);
+        acceptBtn.Pressed += () => OnCommsAcceptPressed(panel);
+        row.AddChild(acceptBtn);
+
+        var sellBtn = new Button
+        {
+            Name = "SmarterSellAllGifts",
+            FocusMode = Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(0f, 52f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipText = true
+        };
+        UiType.Apply(sellBtn, UiType.Tier.Body, UiType.Role.Body);
+        sellBtn.Pressed += () => OnCommsSellPressed(panel);
+        row.AddChild(sellBtn);
+
+        var banner = new PanelContainer
+        {
+            Name = "SmarterGiftsBanner",
+            Visible = false,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        bar.AddChild(banner);
+
+        var bannerRow = new HBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        bannerRow.AddThemeConstantOverride("separation", 8);
+        banner.AddChild(bannerRow);
+
+        var bannerLabel = new Label
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        UiType.Apply(bannerLabel, UiType.Tier.Caption, UiType.Role.Body);
+        bannerRow.AddChild(bannerLabel);
+
+        var dismissBtn = new Button
+        {
+            Text = "×",
+            FocusMode = Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(36f, 36f),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
+        };
+        UiType.Apply(dismissBtn, UiType.Tier.Body, UiType.Role.Body);
+        InkSkin.VenueButton(dismissBtn);
+        dismissBtn.Pressed += () =>
+        {
+            widgets.BannerText = null;
+            UpdateCommsWidgets(panel);
+        };
+        bannerRow.AddChild(dismissBtn);
+
+        widgets.Bar = bar;
+        widgets.AcceptBtn = acceptBtn;
+        widgets.SellBtn = sellBtn;
+        widgets.Banner = banner;
+        widgets.BannerLabel = bannerLabel;
+
+        UpdateCommsWidgets(panel);
     }
 
     private static void OnCommsPresentPrefix(CommsPanel __instance)
@@ -746,7 +758,26 @@ internal static class AutoGifts
 
     private static void OnCommsPresentList(CommsPanel __instance)
     {
-        UpdateCommsWidgets(__instance);
+        // Runs inside the game's own open routine, so an escaping exception would keep the Comms Talisman from opening.
+        try
+        {
+            UpdateCommsWidgets(__instance);
+        }
+        catch (Exception ex)
+        {
+            RemoveCommsWidgets(__instance, ex);
+        }
+    }
+
+    private static void RemoveCommsWidgets(CommsPanel panel, Exception ex)
+    {
+        Console.WriteLine("GUIXU_SMARTER_AUTO_GIFTS_UI_ERROR: " + ex.Message);
+        Widgets.Remove(panel);
+        if (panel.FindChild("SmarterAutoGiftsBar", recursive: true, owned: false) is Control bar)
+        {
+            bar.Hide();
+            bar.QueueFree();
+        }
     }
 
     private static void OnCommsAcceptPressed(CommsPanel panel)
@@ -805,6 +836,8 @@ internal static class AutoGifts
         UpdateCommsWidgets(panel);
     }
 
+    // Not inlined: a member missing from this game build must throw inside the caller's try block.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void UpdateCommsWidgets(CommsPanel panel)
     {
         if (!EnsureBound() || !GodotObject.IsInstanceValid(panel) || !Widgets.TryGetValue(panel, out var widgets))
@@ -839,7 +872,7 @@ internal static class AutoGifts
             : $"一键收礼 ({summary.TotalCount})";
         if (hasPending)
         {
-            InkSkin.Golden(widgets.AcceptBtn);
+            GameCompat.Golden(widgets.AcceptBtn);
         }
         else
         {

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.1 (game 2.2.4 `bugbeta`; older default-branch versions expected to work)
+
+- **Comms Talisman opens again on older game versions** (reported as 「更新靈符打不開」). v0.9.0 was built for 2.2.3 and called a button style method that older game versions don't have, so the talisman and the F8 panel failed to open there. Separately, it needed 2.2.x's new skill slot type, so the smart combat AI turned itself off on older versions. One build now adapts to both.
+- **The gift buttons can no longer block the talisman**: if they fail, only the buttons disappear.
+- Tooling: `verify.sh` also checks every game member the mod uses against an older game build, and the UI smoke test opens the Comms Talisman with and without a pending gift.
+- Checked against game code 2.2.4 and 1.1.2. The default branch was on 2.0.3 at release and was not available to test directly.
+
 ## v0.9.0 (game 2.2.3, `bugbeta` branch)
 
 - **Works on 2.2.3 again**: the game changed how it tracks usable skill slots, which stopped v0.8.2's combat AI from loading. The AI now uses the new format.

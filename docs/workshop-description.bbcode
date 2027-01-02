@@ -1,8 +1,10 @@
-[b]v0.9.0 适配测试分支 bugbeta 2.2.3。[/b] Built for and tested on the [b]bugbeta 2.2.3[/b] test branch.
+[b]v0.9.1 修复：更新后通讯灵符打不开、F8 面板打不开、智能战斗 AI 失效（旧版游戏）。[/b] 已用 [b]bugbeta 2.2.4[/b] 与 1.1.2 的游戏代码测试，默认分支预计可用，如仍有问题请留言并注明游戏版本。更新后请重启游戏。
+
+[b]v0.9.1 fixes the Comms Talisman and F8 panel not opening, and the combat AI turning off, on older game versions.[/b] Tested with [b]bugbeta 2.2.4[/b] and 1.1.2 game code; the default branch is expected to work. If not, please comment with your game version. Restart the game after updating.
 
 [b]自动战斗AI[/b] 优化玩家与灵兽的走位、瞄准和闪避。按 [b]F8[/b] 可分别开启自动收服、自动闲谈、洞府自动抚摸和宝箱常显。
 
-[b]隐藏宝箱常显（独立实现，适配 2.2.3）[/b] 解决搬石扣气血却打不开宝箱、击败守兽后还要重复战斗的问题。请先停用原「隐藏宝箱常显」并重启游戏，按 [b]F8 → 隐藏宝箱常显[/b] 开启（默认关闭），再重新打开郡图。可单独使用，无需开启智能战斗 AI。
+[b]隐藏宝箱常显（独立实现，适配 2.2.4）[/b] 解决搬石扣气血却打不开宝箱、击败守兽后还要重复战斗的问题。请先停用原「隐藏宝箱常显」并重启游戏，按 [b]F8 → 隐藏宝箱常显[/b] 开启（默认关闭），再重新打开郡图。可单独使用，无需开启智能战斗 AI。
 
 [b]Switching from Always Visible Treasure Caches?[/b] This independent replacement fixes repeated vitality loss and guardian fights. Disable the old mod, restart, turn on [b]F8 → Reveal Treasure Caches[/b] (off by default), then reopen the county map. It works with combat AI turned off.
 
@@ -17,13 +19,12 @@ Also includes player and Spirit Beast AI, cave pet care, auto-chat, bulk gifts, 
 [*][b]Pets and allies:[/b] survival 45.0% -> [b]60.2%[/b]. A few setups did worse, including human companions and puppets under the optional Allied AI (off by default).
 [/list]
 
-[h2]Features & Recent Updates (v0.9.0)[/h2]
+[h2]Features & Recent Updates (v0.9.1)[/h2]
 [list]
+[*][b]v0.9.1:[/b] The Comms Talisman and F8 panel open again on older game versions, and the combat AI works there again. If the gift buttons ever fail, only the buttons disappear.
 [*][b]v0.9.0 (Game 2.2.3):[/b] Combat AI loads on 2.2.3 again. If a patch breaks one feature, the others keep working. A damaged settings file is kept as [i]config.json.bad[/i].
 [*][b]v0.8.0 — F8 → Reveal Treasure Caches (off by default):[/b] Reopen the county map to see this year's caches without buying maps. Starting a valid action at the site records discovery for game 1.1.1. You still pay the usual costs, meet craft requirements or defeat the guardian. Disable other cache reveal mods and restart first. Works on existing saves.
 [*][b]v0.7.4:[/b] Fixed Auto-Chat entry errors and pet care alerts for beasts on expeditions or boarded at a sect.
-[*][b]v0.7.3 (Game V1.1.0):[/b] Pet Care Reminders check trough food against each beast's diet and trough medicine against its actual wounds/poison instead of item categories.
-[*][b]v0.7.2 (Game V1.1.0):[/b] Rebuilt and verified for V1.1.0; fixed Auto-Pet basket count/alerts to sum stack quantities against [i]BasketCap[/i], and added v1.1.0 seclusion breakthrough ask and manual busy guards.
 [*][b]Player & Spirit Beast AI:[/b] tighter 0.2-0.3s aim lead, 0s battle-start delay, faster repositioning vs. humans, dash-evade vs. imminent hits/CC, school tuning (Metal Charge, Light Beam, Sword Beat + Beat Fill), and mobile non-planting Spirit Beast AI ([i]Smart Pet AI[/i], on by default). Optional [i]Allied Companion & Puppet AI[/i] (off by default).
 [*][b]Auto-Petting & Cave Pet Care (v0.7.0):[/b] opt-in [b]Auto-Pet[/b] pets all eligible garden beasts (0d, 0 cost; skips affinity 100 / away / already petted) on cave arrival and immediately after any time-advancing cave activity (crafting, seclusion, refining, etc.). Includes opt-in [b]Auto-Collect Garden Basket[/b], [b]Pet Care Reminders[/b], and manual [i]Pet All[/i] / [i]Collect Basket[/i] buttons in F8.
 [*][b]Consumable & Mana Economy (off by default):[/b] skips talismans/pills/lasting-cost arts ([i]Consumable Economy[/i]) or Mana skills/pills ([i]Mana Economy[/i]) in easy fights or always, resuming at the HP lift line (default 75%).
@@ -38,14 +39,13 @@ Also includes player and Spirit Beast AI, cave pet care, auto-chat, bulk gifts, 
 [/list]
 
 [hr][/hr]
-[h2]简体中文简介 (v0.9.0)[/h2]
-在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级[b]玩家端（全 14 流派）[/b]与[b]我方灵兽[/b]自动战斗 AI（适配测试分支 [b]bugbeta 2.2.3[/b]），并集成[b]洞府自动抚摸与照料提醒[/b]、[b]进地点自动闲谈[/b]、[b]通讯灵符一键收礼/折现[/b]、[b]节约模式[/b]与[b]自动收服[/b]。
+[h2]简体中文简介 (v0.9.1)[/h2]
+在不修改技能数值、不增强敌方 AI、不改动手动操作的前提下，全面升级[b]玩家端（全 14 流派）[/b]与[b]我方灵兽[/b]自动战斗 AI（适配测试分支 [b]bugbeta 2.2.4[/b]），并集成[b]洞府自动抚摸与照料提醒[/b]、[b]进地点自动闲谈[/b]、[b]通讯灵符一键收礼/折现[/b]、[b]节约模式[/b]与[b]自动收服[/b]。
 [list]
+[*][b]v0.9.1：[/b]修复旧版游戏更新模组后通讯灵符与 F8 面板打不开、智能战斗 AI 失效的问题；收礼按钮即使出错，也不再影响灵符打开。
 [*][b]v0.9.0（适配 2.2.3）：[/b]智能战斗 AI 可在 2.2.3 正常加载；单项功能失效不再影响其他功能；损坏的设置文件会保留为 config.json.bad。
 [*][b]v0.8.0 隐藏宝箱常显：[/b]无需买图即可查看当年未取空的宝箱，到达后开始有效操作才会记录发现。搬石、解封、守兽战斗与奖励规则不变。兼容旧档。
 [*][b]v0.7.4（适配 V1.1.1）：[/b]修复外出及寄养灵兽的照料提醒和自动闲谈的回调错误。
-[*][b]v0.7.3（适配 V1.1.0）：[/b]灵兽照料提醒按每只灵兽的食性判断食槽口粮、按实际伤势/中毒判断食槽药物，不再仅凭物品类别。
-[*][b]v0.7.2（适配 V1.1.0）：[/b]完成 V1.1.0 重编译与全量校验；修复灵兽园储物篮按堆叠总数量计入上限，并补充闭关破境请示与手动操作忙态拦截。
 [*][b]2.2.3 实测（同种子对比，每组 12 种子）：[/b]1v1 镜像胜率 50.6% -> [b]72.6%[/b]，跨流派（2184 场）49.5% -> [b]62.9%[/b]，越级 26.2% -> [b]38.7%[/b]，1v4 22.6% -> [b]35.1%[/b]，Boss（840 场）30.7% -> [b]36.4%[/b]，低难度 1v3 100% -> 99.4%。灵兽与队友存活率 45.0% -> [b]60.2%[/b]；少数情形变差，包括可选的队友与战傀 AI（默认关闭）。
 [*][b]战斗与灵兽 AI：[/b]优化移动目标提前量（0.2-0.3s）、移除开战发呆、加速对人走位、冲刺躲避控制/即将命中、强化金/光/剑流派机制；[b]灵兽智能战斗 AI[/b]（默认开启）取消原地罚站施法并优化走位闪避；可选[b]队友与战傀 AI[/b]（默认关闭）。
 [*][b]自动抚摸与洞府灵兽照料（v0.7.0）：[/b][b]自动抚摸[/b]（默认关闭）在回到洞府或完成炼丹/炼器/闭关等推进天数活动后，自动抚摸所有今日未摸且亲密未满 100 的园中灵兽（0 天 0 消耗）；支持[b]自动收取竹筐[/b]、[b]灵兽照料提醒[/b]与 F8 面板一键操作。
