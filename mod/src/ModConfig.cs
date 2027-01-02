@@ -23,6 +23,9 @@ public sealed class ModConfig
     [JsonPropertyName("autoStartInBattle")]
     public bool AutoStartInBattle { get; set; } = false;
 
+    [JsonPropertyName("tacticalPauseInAuto")]
+    public bool TacticalPauseInAuto { get; set; } = false;
+
     [JsonPropertyName("usePills")]
     public bool UsePills { get; set; } = true;
 

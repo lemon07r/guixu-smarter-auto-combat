@@ -176,6 +176,10 @@ internal static class SmarterAutoPanel
         AddToggle("Smart Spirit Beast AI / 灵兽智能战斗 AI", cfg.SmartPetAi, v => cfg.SmartPetAi = v);
         AddToggle("Smart Companion & Puppet AI / 同伴与傀儡智能 AI", cfg.SmartAllyAi, v => cfg.SmartAllyAi = v);
         AddToggle("Auto-Start in Battle / 进战自动开启", cfg.AutoStartInBattle, v => cfg.AutoStartInBattle = v);
+        if (AutoHandoff.PauseActive)
+        {
+            AddToggle("Tactical Pause During Auto / 自动战斗中可战术暂停", cfg.TacticalPauseInAuto, v => cfg.TacticalPauseInAuto = v);
+        }
         AddToggle("Use Healing & Mana Pills / 自动服丹", cfg.UsePills, v => cfg.UsePills = v);
         AddToggle("Use Talismans / 自动用符", cfg.UseTalismans, v => cfg.UseTalismans = v);
         AddToggle("Allow Auto-Flee / 允许自动撤离", cfg.AllowAutoFlee, v => cfg.AllowAutoFlee = v);

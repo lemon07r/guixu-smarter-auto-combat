@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.10.0 (game 2.3.0, `bugbeta` branch)
+
+- **Stronger player AI**, retuned for 2.3.0's moving casts, aimed volleys and smarter enemies. It tries to dodge every hit worth dodging, reacts in 0.05-0.15 s, repositions every 0.2-0.35 s against every kind of foe, and melee fighters chase a retreating target. On 4,480 fights never used for tuning, wins rise from 46.5% (original) and 61.3% (v0.9.2) to 67.6%. Against the four beasts that gained volleys in 2.3.0 it wins about 2 points less often than v0.9.2 (58.9% vs. 61.2%), still slightly more than the original.
+- **Tactical Pause During Auto** (new, off by default): 2.3.0's Tactical Pause needs manual control. With this on, pause during auto, pick one move, and auto takes over again after it.
+- **Auto-Start** now begins with the battle screen instead of the combat simulation, so a move planned at the start can't be dropped. It also works in the beast arena and can't be lost to an early pause.
+- **Mana Economy** no longer freezes the character when the only free attack is a talisman and "auto uses no items" is ticked before the fight.
+- **Auto-Pet** runs again after loading a save from the same day, and waits for the notice the game shows after loading instead of giving up after 3 seconds.
+- **Auto-Tame** always gives control back to auto, even if the game throws an error mid-seal.
+- The older game notice now warns that saves made by 2.3.0 can't be opened by older versions.
+- **Correction**: the pet benchmark had humans fight bare-handed in all but one setup and ended many fights early, so all pet and ally numbers published before this version were wrong. The README has new ones.
+- A change in one of the game's internals that only Economy or Tactical Pause needs no longer turns off the whole combat AI.
+- Tooling: win rates now follow the game's own rule, so fleeing foes and judged fights count; four skill loadouts, a `volley` suite and `--unpatched` in the bench; the UI smoke test fights a real spar.
+
 ## v0.9.2 (game 2.2.4, `bugbeta` branch)
 
 - **Older game notice**: if your game is older than the mod is made for, the main menu says so and explains how to switch to the newest branch. It disappears once the game catches up.

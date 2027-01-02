@@ -16,6 +16,8 @@ internal static class ReferenceCheck
         foreach (string modDll in modDlls)
         {
             using var resolver = new DefaultAssemblyResolver();
+            // A copied game folder can hold dead links to the .NET files, so those come from the running .NET first.
+            resolver.AddSearchDirectory(Path.GetDirectoryName(typeof(object).Assembly.Location)!);
             resolver.AddSearchDirectory(gameBin);
             using var module = ModuleDefinition.ReadModule(modDll, new ReaderParameters { AssemblyResolver = resolver });
             var missing = module.GetMemberReferences().Where(m => !m.DeclaringType.IsArray && !Resolves(m)).Select(m => m.FullName)

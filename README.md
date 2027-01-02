@@ -4,7 +4,7 @@
 
 **Switching from Always Visible Treasure Caches?** This independent replacement fixes the repeated vitality loss and guardian fights. Disable the old mod, restart, enable **F8 → Reveal Treasure Caches**, then reopen the county map.
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, only the latest `bugbeta` branch is supported, currently `2.2.4`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, only the latest `bugbeta` branch is supported, currently `2.3.0`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
 
 **Companion Mods:**
 - [奇遇选项效果预览与筑基对比｜明示抉择 / Clear Choices](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)
@@ -15,8 +15,10 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
 ## Features (Player-Only)
 
 - **Reveal Treasure Caches (v0.8.0, off by default)**: Press **F8 → Reveal Treasure Caches**, then reopen the county map. This shows the current year's nonempty caches without buying maps. Visit the site and move the stones, use the required craft, or defeat the guardian. Normal costs and rewards apply. Starting a valid action records that cache as discovered; looking at the map or choosing Leave does not. Turning the option off hides undiscovered caches again. This works independently of combat AI (`revealTreasureCaches` in `config.json`). If switching from **Always Visible Treasure Caches**, disable it and restart the game first. You can continue your existing save.
-- **Zero-Delay Opening & Sharper Movement**: Removes the 0.5s opening freeze (`OpenMin/Max = 0`), re-picks positions faster against human opponents (`0.35–0.5s`, vanilla `0.9–1.1s`), and keeps vanilla timing against beasts, whose melee lunges punish constant repositioning.
-- **Tighter Target Lead**: Leads moving targets by `0.2–0.3s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes. This is the single largest gain in the mod.
+- **Opening & Movement**: Removes the 0.5s opening freeze (`OpenMin/Max = 0`), re-picks positions every `0.2–0.35s` (vanilla `0.9–1.1s`), and melee fighters keep chasing a target that backs away (`RunningBite`).
+- **Dodging & Guarding (v0.10.0)**: Tries to dodge every hit worth dodging (`DodgePct 100`, vanilla `70`), reacts in `0.05–0.15s` (vanilla `0.2–0.4s`), starts on an enemy windup after `0.05s`, and counts hits of `4%` HP as worth dodging (vanilla `8%`).
+- **Tactical Pause During Auto (v0.10.0, off by default)**: The game only allows Tactical Pause under manual control. With this on, press the game's Tactical Pause key during auto, choose one move, pill or talisman, and resume. Auto takes over again once it is done (`tacticalPauseInAuto` in `config.json`).
+- **Tighter Target Lead**: Leads moving targets by `0.2–0.3s` instead of vanilla's `0.3–0.6s`, which over-leads strafing foes.
 - **School Mechanics Tuning**:
   - **Charge (Metal)**: Strongly favors full-tier charges (`85%` calm / `80%` close / `75%` hurt) and holds through hits (`LetGoWhenHurt = false`).
   - **Beam (Light)**: Longer beam holds (`3.0–4.5s`) with shorter rest (`0.15–0.30s`) and `1.8x` lit scaling.
@@ -31,15 +33,15 @@ A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟�
 - **Auto-Chat on Location Entry (opt-in, off by default)**: Automatically chats (`interaction.chat`, 0 days cost) once per month with all visible, non-hostile NPCs you haven't chatted with yet this month when entering a location (skips secluded or laid-up NPCs, and works independently of the combat AI `Enabled` toggle). Also adds a **Chat All Here Now** button in the `F8` panel when at a location or on the map.
 - **Comms Talisman Gifts — Accept All & Sell All**: Adds **Accept All** and **Sell All** buttons directly inside the Comms Talisman and in the `F8` settings panel. **Accept All** collects all pending gifts that fit in your bag (continuing past full-bag items so Spirit Stone gifts and stackable/zero-slot items still get collected), leaves overflowing gifts safely pending, and displays a warning with the remaining count and `used/cap` bag slots. **Sell All** (with two-click confirmation) sells sellable item gifts at your normal market sell rate without needing bag space, collects Spirit Stone gifts, and skips unsellable/bound items.
 - **v0.7.4 (V1.1.1)**: Rebuilt and self-tested for game **V1.1.1**. Pet Care Reminders no longer flag hungry/wounded beasts that are away on expeditions or boarded at the sect (the game never feeds or treats them from the cave trough), while their pending awakenings are still reported. Beasts with the trough growth-pill toggle off (`SkipTroughPill`) still get food/medicine alerts, and alert wording now says when the trough has no diet-compatible food or matching medicine instead of calling it empty. Also fixed Auto-Chat's location/orphanage entry callbacks returning a `Task` to Godot, which logged Task-to-Variant conversion errors in the game log.
-- **v0.7.3 (V1.1.0)**: Fixed `AutoPet.GetPetCareAlerts` to check per-beast `BeastSatiety.ValueFor` diet compatibility and `BeastMedicine.TroughCures` instead of naive item categories; re-benchmarked SAC combat (`69.0%` vs `48.8%` mirror) and `SmartPetAi` (`51.3%` vs `42.0%` pet survival) on game v1.1.0.
+- **v0.7.3 (V1.1.0)**: Fixed `AutoPet.GetPetCareAlerts` to check per-beast `BeastSatiety.ValueFor` diet compatibility and `BeastMedicine.TroughCures` instead of naive item categories.
 - **v0.7.2 Modal & V1.1.0 Update**: Updated and rebuilt for game **V1.1.0**; fixed `AutoPet` basket count/alerts to sum stack quantities against `BeastGardenModel.BasketCap`, and added v1.1.0 `GetSeclusionBreakthroughAsk` and manual busy guards across `AutoPet`, `AutoChat`, and `AutoGifts`.
 - **v0.7.1 Modal & V1.0.2 Update**: Verified all combat, Auto-Chat, Auto-Gifts (coexisting cleanly with V1.0.2's native Pending Gifts tab while keeping bagless **Sell All Gifts**), and Auto-Pet hooks against game **V1.0.2**. Upgraded the `F8` panel with a pinned non-scrolling header (`×` button always accessible), dimmed backdrop click-to-close, `Escape` / right-click-back dismissal, and auto-close on navigation.
-- **Spirit Beast Combat AI (v0.7.0, enabled by default)**: Tunes player-owned Spirit Beast `BrainSpec` (`LeadMin/Max 0.2–0.3s`, `OpenMin/Max 0s`, `PlantToCast = false`, `DodgePct >= 80`, `React 0.12–0.22s`, `DashAtPct <= 15`, `BigShotPct >= 10`, `TargetingPlay(25%, 3s)`). On v1.1.0 `PetBench` (16 lethal seeds), Pet survival rose `42.0% -> 51.3% (+9.3pp)`, lethal slains dropped `0.4% -> 0.0%`, and Pet damage rose `1,828 -> 2,017 (+10.3%)`. Enemy wild and NPC beasts remain untouched.
+- **Spirit Beast Combat AI (v0.7.0, enabled by default)**: Tunes player-owned Spirit Beast `BrainSpec` (`LeadMin/Max 0.2–0.3s`, `OpenMin/Max 0s`, `PlantToCast = false`, `DodgePct >= 80`, `React 0.12–0.22s`, `DashAtPct <= 15`, `BigShotPct >= 10`, `TargetingPlay(25%, 3s)`). Enemy wild and NPC beasts remain untouched.
 - **Cave Auto-Petting & Pet Care QoL (v0.7.0)**:
   - **Auto-Pet (opt-in, off by default)**: Automatically pets all eligible cave beasts (`0` days, `0` cost; skips affinity `100`, away, dead, or already petted today) on cave arrival and immediately after any time-advancing cave activity (crafting, seclusion, refining, studying, resting). Includes a manual **Pet All** button in `F8`.
   - **Auto-Collect Garden Basket (opt-in, off by default)**: Automatically empties Beast Garden basket drops into inventory on cave arrival / activity completion, plus a manual **Collect Basket** button.
   - **Pet Care Reminders (on by default)**: Displays alerts in `F8` when the basket is nearly full (`>= 30/40`), beasts in the cave are hungry/wounded with no diet-compatible food or matching medicine in the trough (away and sect-boarded beasts are skipped), or awakenings/expeditions are ready.
-- **Optional Allied Companion & Puppet AI (v0.7.0, opt-in, off by default)**: Applies tuned AI to allied human companions and player-summoned puppets when `smartAllyAi` is enabled (off by default because puppets deal ~2× damage at lower survival).
+- **Optional Allied Companion & Puppet AI (v0.7.0, opt-in, off by default)**: Applies tuned AI to allied human companions and player-summoned puppets when `smartAllyAi` is enabled. Off by default.
 - **Runtime Config (`F8`)**: Toggle `Enabled`, `AutoStartInBattle`, `UsePills`, `UseTalismans`, `AllowAutoFlee` (off by default), `AutoTame` (off by default), `SmartPetAi` (on by default), `SmartAllyAi` (off by default), `Consumable Economy` (off by default), `Mana Economy` (off by default), `Auto-Chat` (off by default), `Auto-Pet` (off by default), `Auto-Collect Basket` (off by default), and `Pet Care Reminders` (on by default) in-game; persisted to `mod/config.json` (customize `hotkey` there if desired, e.g. `"F8"`, `"Shift+F8"`, `"Ctrl+Shift+A"`). Pill and talisman timing follow the vanilla AI; the toggles turn them off entirely. With `Enabled` off, combat runs the unmodified vanilla AI.
 
 ### What v0.5.0 changed, and why
@@ -58,7 +60,7 @@ v0.3.0 was built from paired-seed ablation runs on a larger private bench (~23,0
 
 - **Custom skill scoring**, **AoE cluster aiming** and **Domain/Avatar/heal/guard timing**: no measurable effect (the timing hooks never changed a single decision).
 - **Custom pill selection**: no gain in wins or HP, and it used ~9% more pills than vanilla timing.
-- **Faster dodge, wider orbit and targeting tweaks**: no measurable effect, or identical to vanilla values.
+- **Faster dodge, wider orbit and targeting tweaks**: no measurable effect, or identical to vanilla values. (Faster dodging does help since 2.3.0; see below.)
 
 The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.0 vs v0.2.0 is `-0.09 ± 0.23` score points paired, against a `+5.4` lead over vanilla.
 
@@ -67,6 +69,37 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 ## Headless Battle Bench A/B Results
 
 `bench/` runs the game's real `CombatWorld` + `BattleBench` simulation headlessly. Every fight is played on the same seed with the vanilla AI and with the mod. Opponents always use the unmodified enemy AI. Fighters carry real tier-3 HP and Focus pills.
+
+### Game `2.3.0` (v0.10.0, 14 schools, 4 skill loadouts)
+
+`--seed-base 730001` with each suite's default seed count, run once after tuning was finished. The loadouts are the school's best book, early, late and mixed skills. Economy Mode, Auto-Tame and Auto-Chat were off.
+
+| Suite | Fights | Vanilla win | v0.9.2 win | v0.10.0 win | Paired wins vs. vanilla (mod only / vanilla only) |
+|---|---|---|---|---|---|
+| **mirror** | 1,344 | 55.7% | 73.7% | **80.2%** | 469 / 139 |
+| **cross** | 1,456 | 53.0% | 68.4% | **71.8%** | 369 / 95 |
+| **underdog** | 672 | 27.2% | 42.6% | **55.4%** | 254 / 65 |
+| **swarm** | 336 | 21.7% | 28.0% | **30.1%** | 62 / 34 |
+| **boss** | 672 | 46.0% | 56.4% | **64.4%** | 146 / 22 |
+| **all** | 4,480 | 46.5% | 61.3% | **67.6%** | 1,300 / 355 |
+
+A win is what the game counts as one, including foes who flee and fights it settles on judgment. Tables for earlier versions only counted foes beaten outright, so they read a few points lower.
+
+Every school gains on vanilla, from Thunder (57.2% → 64.4%) to Light (55.0% → 83.4%). Against v0.9.2 the swarm gain is within noise, and Puppet is slightly lower here (62.5% → 60.9%), also within noise. On the earlier holdout (base 50000), Metal and Puppet measured slightly below v0.9.2, also within noise.
+
+**Volley beasts** (`--suite volley`: Quill Boar, Sandspit Lizard, Lantern-Sac Frog and Eyed-Plume Pheasant as chiefs, 1,344 fights per run): v0.10.0 does slightly worse than v0.9.2. It won 58.5% on base 60000 and 59.2% on base 61000, against 61.6% and 60.7% for v0.9.2. Vanilla won 57.1% and 57.4%.
+
+**Pets and allies** (`--pet-bench --seeds 100 --seed-base 50000`, 14 setups, Lethal). Each row adds one layer:
+
+| Layer | Win rate | Pet or ally survival |
+|---|---|---|
+| Player AI, all 14 setups | 56.6% → **65.3%** | 46.1% → 51.2% |
+| plus Spirit Beast AI, 12 pet setups | 60.5% → **65.9%** | 44.4% → 47.9% |
+| plus optional companion and puppet AI, 2 setups | 94.0% → 97.5% | 92.0% → 97.0% |
+
+**Correction:** pet and ally numbers in earlier versions of this README were wrong and have been removed. In all but the puppet setup, that bench gave humans only a bare-handed punch, and froze fights that asked whether to finish or spare the loser.
+
+**Cost:** computing a fight takes about 0.8 ms per second of a duel and 1.2–1.3 ms with four foes, with or without the mod.
 
 ### Game `2.2.3` (v0.9.0, 14 schools)
 
@@ -81,7 +114,6 @@ The mod went from ~1,700 to ~900 lines with no loss: on the private bench, v0.3.
 | **group3** | 金丹5 vs three 筑基8 (168) | 100%, HP 75.0% | 99.4%, HP 74.9% | 0 / 1 |
 | **boss** | 金丹2 vs chief beasts and a human chief (840) | 30.7%, HP 10.3% | **36.4%**, HP 13.5% | 102 / 54 |
 
-Pets and allies (14 setups, 16 seeds, base 50000): survival 45.0% → 60.2%, remaining HP 19.0% → 28.6%, damage +9%. Win rate did not change (7.1%). Survival fell in three setups: a no-dodge Foundation pet (12.5% → 6.2%), a human companion (81.2% → 75.0%) and puppets (20.5% → 8.9%). The last two use the optional Allied AI, which is off by default.
 
 ### Game `0.16.3` (v0.6.2, 14 schools)
 

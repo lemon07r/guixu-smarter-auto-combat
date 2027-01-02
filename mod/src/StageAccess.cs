@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq.Expressions;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
@@ -34,6 +35,9 @@ internal static class StageAccess
     public static Func<object, object?> Dodging { get; private set; } = _ => null;
     public static Func<object, object?> Master { get; private set; } = _ => null;
     public static Func<object, string, int> StacksOf { get; private set; } = (_, _) => 0;
+    public static Func<object, List<string>> Consumed { get; private set; } = _ => new List<string>();
+    // The pre-fight "auto uses no items" checkbox. Older game versions have none.
+    public static Func<CombatSetup, bool> NoAutoConsumables { get; private set; } = _ => false;
     public static Action<object, int> SetShineSlot { get; private set; } = (_, _) => { };
 
     // SkillSlot getters
@@ -89,6 +93,7 @@ internal static class StageAccess
             Dodging = BoxedPropGetter(UnitStateType, "Dodging");
             Master = ObjPropGetter(UnitStateType, "Master");
             StacksOf = InstanceFunc1<string, int>(UnitStateType, "StacksOf");
+            BindEconomyExtras();
             SetShineSlot = PropSetter<int>(UnitStateType, "ShineSlot");
 
             // SkillSlot
@@ -133,7 +138,24 @@ internal static class StageAccess
         return Expression.Lambda<Func<object, T>>(result, p).Compile();
     }
 
-    private static Action<object, T> PropSetter<T>(Type type, string name)
+    // Only Economy's free-attack check uses these, so a change here must not stop the combat AI.
+    private static void BindEconomyExtras()
+    {
+        try
+        {
+            Consumed = PropGetter<List<string>>(UnitStateType!, "Consumed");
+            if (AccessTools.PropertyGetter(typeof(CombatSetup), "PlayerNoAutoConsumables") is { } noAuto)
+            {
+                NoAutoConsumables = AccessTools.MethodDelegate<Func<CombatSetup, bool>>(noAuto);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("GUIXU_SMARTER_AUTO_ECONOMY_BIND_ERR: " + ex.Message);
+        }
+    }
+
+    internal static Action<object, T> PropSetter<T>(Type type, string name)
     {
         var prop = AccessTools.Property(type, name) ?? throw new MissingMemberException(type.FullName, name);
         var p = Expression.Parameter(typeof(object), "o");

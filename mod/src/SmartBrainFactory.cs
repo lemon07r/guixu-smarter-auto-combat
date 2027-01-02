@@ -4,9 +4,7 @@ namespace SmarterAutoCombat;
 
 internal static class SmartBrainFactory
 {
-    // beastsOnly: every foe has a non-human body. Frequent repositioning against beasts walks into
-    // their melee lunges, so keep vanilla goal repick timing there and only quicken it against humans.
-    public static BrainSpec TuneForPlayer(BrainSpec baseBrain, bool beastsOnly = false)
+    public static BrainSpec TuneForPlayer(BrainSpec baseBrain)
     {
         if (baseBrain.Style == BrainStyle.Script)
         {
@@ -17,8 +15,12 @@ internal static class SmartBrainFactory
         {
             OpenMin = 0.0,
             OpenMax = 0.0,
-            RepickMin = beastsOnly ? baseBrain.RepickMin : 0.35,
-            RepickMax = beastsOnly ? baseBrain.RepickMax : 0.5,
+            // 2.3.0: this, RunningBite, Dodge and GuardAtPct together measured +4.7 score on 4,480 holdout fights.
+            // Quicker repositioning also helps against beasts now; 0.1-0.2 was no better once pets are counted.
+            RepickMin = 0.2,
+            RepickMax = 0.35,
+            // Keep closing on a target that backs away.
+            RunningBite = true,
             // Shorter target lead: vanilla's 0.3-0.6s over-leads strafing targets and misses more.
             // 0.20-0.30 measured +1.0 score over 0.25-0.40 (25k paired fights); keep > 0 so dash landing spots are still read.
             LeadMin = 0.2,
@@ -44,7 +46,17 @@ internal static class SmartBrainFactory
             {
                 OnBeatPct = 100.0,
                 HurrySeconds = 0.8
-            }
+            },
+            // Null means the game turned it off for this fighter.
+            Dodge = baseBrain.Dodge is not { } dodge ? null : dodge with
+            {
+                DodgePct = 100.0,
+                ReactMin = 0.05,
+                ReactMax = 0.15,
+                BigShotPct = 4.0,
+                WindupDelay = 0.05
+            },
+            Timing = baseBrain.Timing is not { } timing ? null : timing with { GuardAtPct = 100.0 }
         };
     }
 }

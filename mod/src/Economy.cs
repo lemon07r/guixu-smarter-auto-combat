@@ -46,7 +46,7 @@ internal static class Economy
     public static bool Active(object self, CombatSetup setup) => ConsumablesActive(self, setup);
 
     public static bool ManaActive(object self, CombatSetup setup) =>
-        IsModeActive(self, setup, ModConfig.Current.ManaEconomyMode) && HasFreeAttack(self, ConsumablesActive(self, setup));
+        IsModeActive(self, setup, ModConfig.Current.ManaEconomyMode) && HasFreeAttack(self, ConsumablesActive(self, setup), !StageAccess.NoAutoConsumables(setup));
 
     private static bool IsModeActive(object self, CombatSetup setup, string rawMode)
     {
@@ -154,10 +154,10 @@ internal static class Economy
         (BlocksConsumables(self, spec) && ConsumablesActive(self, setup)) ||
         (BlocksMana(spec) && ManaActive(self, setup));
 
-    private static bool HasFreeAttack(object self, bool suppressConsumables)
+    private static bool HasFreeAttack(object self, bool suppressConsumables, bool gameAllowsTalismans)
     {
         var start = StageAccess.Start(self);
-        bool allowTalismans = ModConfig.Current.UseTalismans && !suppressConsumables;
+        bool allowTalismans = ModConfig.Current.UseTalismans && !suppressConsumables && gameAllowsTalismans;
         foreach (var slot in StageAccess.SkillsArray(self))
         {
             if (slot == null || StageAccess.IsSpent(self, slot))
@@ -169,7 +169,8 @@ internal static class Economy
             {
                 continue;
             }
-            if (!allowTalismans && start.Talismans.ContainsKey(spec.Id))
+            // The game only lets auto repeat a talisman in an emergency, so a used one no longer counts as a free attack.
+            if (start.Talismans.TryGetValue(spec.Id, out string? item) && (!allowTalismans || StageAccess.Consumed(self).Contains(item)))
             {
                 continue;
             }

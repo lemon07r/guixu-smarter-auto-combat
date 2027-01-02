@@ -3,18 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
 using HarmonyLib;
-using Xgame.GodotPresentation.Screens;
 
 namespace SmarterAutoCombat;
 
 public static class SmartCombatPatches
 {
-    private static readonly ConditionalWeakTable<CombatWorld, object> AutoStartedWorlds = new();
-    private static AccessTools.FieldRef<BattleScreen, bool>? _battleAutoEdge;
     private static bool _applied;
 
     public static void Apply(Harmony harmony)
@@ -32,9 +28,6 @@ public static class SmartCombatPatches
         var brains = StageAccess.BrainsType!;
         PatchMethod(harmony, AccessTools.Constructor(typeof(CombatWorld), new[] { typeof(CombatSetup) }),
             prefix: nameof(CombatWorldCtorPrefix));
-        PatchMethod(harmony, AccessTools.Method(typeof(CombatWorld), nameof(CombatWorld.Advance), new[] { typeof(double), typeof(CombatCommand) }),
-            prefix: nameof(CombatWorldAdvancePrefix));
-
         PatchMethod(harmony, AccessTools.Method(brains, "Fits"),
             postfix: nameof(FitsPostfix));
         var shining = AccessTools.Method(brains, "Shining")
@@ -59,24 +52,6 @@ public static class SmartCombatPatches
             prefix: nameof(MoveIntentPrefix));
 
         _applied = true;
-    }
-
-    public static void ApplyAutoStart(Harmony harmony)
-    {
-        try
-        {
-            var autoEdgeField = AccessTools.Field(typeof(BattleScreen), "_autoEdge");
-            var readyMethod = AccessTools.Method(typeof(BattleScreen), nameof(BattleScreen._Ready));
-            if (autoEdgeField != null && autoEdgeField.FieldType == typeof(bool) && readyMethod != null)
-            {
-                _battleAutoEdge = AccessTools.FieldRefAccess<BattleScreen, bool>("_autoEdge");
-                harmony.Patch(readyMethod, postfix: new HarmonyMethod(typeof(SmartCombatPatches), nameof(BattleScreenReadyPostfix)));
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("GUIXU_SMARTER_AUTO_BATTLE_UI_SKIPPED: " + ex.Message);
-        }
     }
 
     private static void PatchMethod(Harmony harmony, MethodBase? target, string? prefix = null, string? postfix = null, string? finalizer = null)
@@ -118,7 +93,6 @@ public static class SmartCombatPatches
             var playerUnit = setup.Units.First(u => u.IsPlayer);
             int playerTeam = playerUnit.Team;
             string playerId = playerUnit.Id;
-            bool beastsOnly = IsBeastsOnly(setup);
 
             var tunedUnits = new UnitStart[setup.Units.Count];
             for (int i = 0; i < setup.Units.Count; i++)
@@ -127,7 +101,7 @@ public static class SmartCombatPatches
                 if (u.IsPlayer)
                 {
                     var baseBrain = u.Brain ?? setup.Brain;
-                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, beastsOnly) };
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain) };
                 }
                 else if (ModConfig.Current.SmartPetAi && SmartPetAi.IsPlayerBeast(u, playerTeam, playerId))
                 {
@@ -137,7 +111,7 @@ public static class SmartCombatPatches
                 else if (ModConfig.Current.SmartAllyAi && SmartPetAi.IsAlliedCompanion(u, playerTeam))
                 {
                     var baseBrain = u.Brain ?? setup.Brain;
-                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, beastsOnly) };
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain) };
                 }
                 else
                 {
@@ -160,57 +134,6 @@ public static class SmartCombatPatches
         catch (Exception ex)
         {
             Console.WriteLine("GUIXU_SMARTER_AUTO_CTOR_ERR: " + ex.Message);
-        }
-    }
-
-    internal static bool IsBeastsOnly(CombatSetup setup)
-    {
-        int playerTeam = 0;
-        foreach (var u in setup.Units)
-        {
-            if (u.IsPlayer)
-            {
-                playerTeam = u.Team;
-                break;
-            }
-        }
-        foreach (var u in setup.Units)
-        {
-            if (u.Team != playerTeam && u.Spec.Actor != UnitActor.Static)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static void BattleScreenReadyPostfix(BattleScreen __instance)
-    {
-        if (!ModConfig.Current.Enabled || !ModConfig.Current.AutoStartInBattle || _battleAutoEdge == null)
-        {
-            return;
-        }
-        _battleAutoEdge(__instance) = true;
-    }
-
-    private static void CombatWorldAdvancePrefix(CombatWorld __instance, ref CombatCommand playerCommand)
-    {
-        if (!ModConfig.Current.Enabled || !ModConfig.Current.AutoStartInBattle)
-        {
-            return;
-        }
-        if (__instance.Paused || __instance.Waiting != null || __instance.Status != CombatStatus.Running)
-        {
-            return;
-        }
-        if (AutoStartedWorlds.TryGetValue(__instance, out _))
-        {
-            return;
-        }
-        AutoStartedWorlds.Add(__instance, new object());
-        if (!playerCommand.Auto.HasValue)
-        {
-            playerCommand = playerCommand with { Auto = true };
         }
     }
 

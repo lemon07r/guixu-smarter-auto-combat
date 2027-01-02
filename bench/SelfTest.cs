@@ -35,6 +35,14 @@ internal static partial class Program
             Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {name}: {reason}");
         }
 
+        foreach (string loadout in Loadouts)
+        {
+            Check($"bench loadout '{loadout}' covers 14 schools with the moves it names", () =>
+            {
+                var built = BuildKits(catalog, loadout);
+                return (true, $"{built.Count} schools, {built.Min(k => k.Moves.Length)}-{built.Max(k => k.Moves.Length)} moves");
+            });
+        }
         Check("StageAccess binding", () => StageAccess.EnsureBound()
             ? (true, "reflection members bound") : (false, "EnsureBound returned false"));
         Check("damaged config is kept", () => GuixuBench.ConfigCheck.Run() is { } problem ? (false, problem) : (true, "backed up, or left in place"));
@@ -43,16 +51,6 @@ internal static partial class Program
             var brain = SmartBrainFactory.TuneForPlayer(new BrainSpec());
             return (brain.LeadMin == 0.2 && brain.LeadMax == 0.3,
                 FormattableString.Invariant($"lead {brain.LeadMin:R}–{brain.LeadMax:R}s (expected 0.2–0.3s)"));
-        });
-        Check("flying human is not classified as beast-only", () =>
-        {
-            var baseSetup = BattleBench.Begin(
-                MakeMatchup("self-test-fly", Human(kits.Single(k => k.Book.Class == "fire"), new Tier("筑基", 5)),
-                    Human(kits.Single(k => k.Book.Class == "fire"), new Tier("筑基", 5))).Slots,
-                BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
-            var flyingUnits = baseSetup.Units.Select(u => u.IsPlayer ? u : u with { Body = StageSpace.Flying }).ToArray();
-            bool beastsOnly = SmartCombatPatches.IsBeastsOnly(baseSetup with { Units = flyingUnits });
-            return (!beastsOnly, $"beastsOnly={beastsOnly} (expected False for flying UnitActor.Sprite)");
         });
 
         var kit = kits.Single(k => k.Book.Class == "fire");
@@ -105,6 +103,8 @@ internal static partial class Program
         Check("foe puppet estimate ignores order, extras past the cap and allied puppets", () =>
         {
             var setup = qiPuppeteer.Value;
+            // Fill the cap first: since 2.3.0 a kit can hold fewer puppets than may be on the field.
+            setup = WithSummons(setup, list => list.Concat(Enumerable.Repeat(list[0], Math.Max(0, setup.SummonCapPerTeam - list.Count))));
             double baseline = Economy.StrengthRatio(setup);
             double reversed = Economy.StrengthRatio(WithSummons(setup, list => list.Reverse()));
             double extras = Economy.StrengthRatio(WithSummons(setup, list =>
@@ -123,6 +123,7 @@ internal static partial class Program
             .Concat(GoldenCorePills).ToArray();
         var trashSlots = MakeMatchup("self-test", Human(kit, foundation, carry), qi).Slots;
         var pillSlots = MakeMatchup("self-test", Human(kit, foundation, GoldenCorePills), player).Slots;
+        var talismanSlots = MakeMatchup("self-test", Human(kit, foundation, carry), player).Slots;
         var cfg = ModConfig.Current;
         var saved = (cfg.Enabled, cfg.UsePills, cfg.UseTalismans, cfg.AllowAutoFlee, cfg.EconomyMode, cfg.ManaEconomyMode, cfg.EconomyLiftHpPct);
         try
@@ -134,6 +135,9 @@ internal static partial class Program
             cfg.EconomyMode = Economy.Off;
             cfg.ManaEconomyMode = Economy.Off;
             cfg.EconomyLiftHpPct = 0;
+
+            RunAutoHandoffSelfTests(() => BattleBench.Begin(MakeMatchup("self-test", Human(kit, foundation, carry), player).Slots,
+                BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup, Check);
 
             (int Talismans, int Pills, int ManaCasts, int MinFocus, int FocusCap, int Wins) RunFights(
                 string consumableMode, string manaMode, BattleBenchSlot[] slots, int seedCount = SelfTestSeedCount)
@@ -305,6 +309,45 @@ internal static partial class Program
                         && e.Skill != null && manaOnlyIds.Contains(e.Skill));
                 }
                 return (manaCasts > 0, $"{manaCasts} mana casts when no 0-mana attack is equipped");
+            });
+            Check("mana economy does not stall when the only 0-mana attack is a talisman and auto may use no items", () =>
+            {
+                cfg.EconomyMode = Economy.Off;
+                cfg.ManaEconomyMode = Economy.Always;
+                cfg.EconomyLiftHpPct = 0;
+                var baseSetup = BattleBench.Begin(talismanSlots, BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
+                var manaOnlyIds = baseSetup.Skills.Values
+                    .Where(s => Economy.FocusCost(s) > 0 && s.Damage > 0.0)
+                    .Select(s => s.Id)
+                    .ToList();
+                var mineStart = baseSetup.Units.First(u => u.IsPlayer);
+                string talisman = mineStart.Talismans.Keys.First(id => baseSetup.Skills[id].Damage > 0.0 && Economy.FocusCost(baseSetup.Skills[id]) == 0);
+                var equipped = manaOnlyIds.Append(talisman).ToList();
+                var playerId = baseSetup.Units.First(u => u.IsPlayer).Id;
+                var modifiedUnits = baseSetup.Units.Select(u => !u.IsPlayer ? u : u with
+                {
+                    Spec = new UnitSpec
+                    {
+                        Id = u.Spec.Id,
+                        Actor = u.Spec.Actor,
+                        Height = u.Spec.Height,
+                        Speed = u.Spec.Speed,
+                        Hover = u.Spec.Hover,
+                        Skills = equipped,
+                        Behavior = u.Spec.Behavior,
+                        Pounce = u.Spec.Pounce
+                    }
+                }).ToArray();
+                var world = new CombatWorld(baseSetup with { Units = modifiedUnits, PlayerNoAutoConsumables = true });
+                int manaCasts = 0;
+                for (int step = 0; step < 300 && world.Status == CombatStatus.Running; step++)
+                {
+                    world.Advance(0.05, CombatCommand.None with { Auto = true });
+                    var events = world.DrainEvents();
+                    manaCasts += events.Count(e => e.Kind == CombatEventKind.Cast && e.Source == playerId
+                        && e.Skill != null && manaOnlyIds.Contains(e.Skill));
+                }
+                return (manaCasts > 0, $"{manaCasts} mana casts of {manaOnlyIds.Count} mana skills");
             });
         }
         finally

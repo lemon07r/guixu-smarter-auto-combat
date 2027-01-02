@@ -51,10 +51,10 @@ internal static class SmartTaming
         _held = Getter<bool>(unit, "CaptureHeld");
 
         harmony.Patch(sealInput, prefix: new HarmonyMethod(typeof(SmartTaming), nameof(SealInputPrefix)),
-            postfix: new HarmonyMethod(typeof(SmartTaming), nameof(SealInputPostfix)));
+            finalizer: new HarmonyMethod(typeof(SmartTaming), nameof(SealInputFinalizer)));
     }
 
-    // __state holds the AI command this tick when the prefix took over, so the postfix can hand control back.
+    // __state holds the AI command this tick when the prefix took over, so the finalizer can hand control back.
     private static void SealInputPrefix(CombatWorld __instance, object unit, out CombatCommand? __state)
     {
         __state = null;
@@ -109,9 +109,9 @@ internal static class SmartTaming
         }
     }
 
-    // Driven must not stay off past SealInput: later steps treat an undriven player as manual (e.g. holding an exit
+    // A finalizer, so control comes back even if the engine throws. Driven must not stay off past SealInput: later steps treat an undriven player as manual (e.g. holding an exit
     // withdraws). While sealing the command stays empty; if the engine refused the seal, the AI command is restored.
-    private static void SealInputPostfix(object unit, CombatCommand? __state)
+    private static void SealInputFinalizer(object unit, CombatCommand? __state)
     {
         if (__state == null)
         {

@@ -57,7 +57,6 @@ public static class AutoPet
     private static MethodInfo _adoptWorldMethod = null!;
 
     private static bool _checkScheduled;
-    private static int _busyWaitFrames;
     private static string _lastAutoRunKey = string.Empty;
 
     private static bool IsEnglish => _applied && UiText.English;
@@ -140,7 +139,6 @@ public static class AutoPet
     {
         if (_checkScheduled) return;
         _checkScheduled = true;
-        _busyWaitFrames = 0;
         Callable.From(TryRunDeferred).CallDeferred();
     }
 
@@ -172,11 +170,9 @@ public static class AutoPet
 
             if (busy)
             {
-                if (_busyWaitFrames++ < 180)
-                {
-                    _checkScheduled = true;
-                    Callable.From(TryRunDeferred).CallDeferred();
-                }
+                // Wait as long as it takes: loading a save can open a notice the player may leave up for a while.
+                _checkScheduled = true;
+                host.GetTree().CreateTimer(0.25).Connect(SceneTreeTimer.SignalName.Timeout, Callable.From(TryRunDeferred));
                 return;
             }
 
@@ -196,7 +192,12 @@ public static class AutoPet
                 ? BasketHeldCount(world)
                 : 0;
 
-            if (pettable.Count == 0 && basketCount == 0) return;
+            if (pettable.Count == 0 && basketCount == 0)
+            {
+                // All done: loading an earlier save of the same day must run again.
+                _lastAutoRunKey = string.Empty;
+                return;
+            }
 
             string dedupKey = $"{world.WorldId}|{world.CurrentDate.TotalDays}|{string.Join(",", pettable.Select(b => b.BeastId))}|{basketCount}|{world.PlayerCharacter.Possessions?.Count ?? 0}";
             if (string.Equals(_lastAutoRunKey, dedupKey, StringComparison.Ordinal)) return;

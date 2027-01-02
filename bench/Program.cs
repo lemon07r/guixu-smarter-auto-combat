@@ -29,6 +29,12 @@ internal static partial class Program
     {
         "beast.ember_tiger", "beast.pine_heart_owl", "beast.frost_bloom_serpent", "beast.dan_river_gharial"
     };
+    // The beasts that gained aimed projectile volleys in 2.3.0.
+    private static readonly (string Species, Tier Player)[] VolleySpecies =
+    {
+        ("beast.quill_boar", new("炼气", 4)), ("beast.sand_lizard", new("炼气", 4)),
+        ("beast.lantern_frog", new("筑基", 3)), ("beast.plume_pheasant", new("筑基", 3))
+    };
 
     private sealed record Suite(string Name, int FullSeeds, int QuickSeeds, Tier Player, Tier HumanFoe);
     private static readonly Suite[] Suites =
@@ -39,12 +45,14 @@ internal static partial class Program
         new("underdog", 12, 4, GoldenCore,       new("金丹", 6)),
         new("swarm",     6, 2, GoldenCore,       new("筑基", 8)),
         new("group3",    6, 2, GoldenCore,       LegacyGroupFoe),
-        new("boss",      3, 1, new("金丹", 2),  new("金丹", 1))
+        new("boss",      3, 1, new("金丹", 2),  new("金丹", 1)),
+        // Only runs when named with --suite.
+        new("volley",    6, 2, new("筑基", 1),  new("筑基", 1))
     };
 
     private const int DefaultSeedBase = 10001;
     private sealed record Options(HashSet<string> Selected, int? Seeds, int SeedBase,
-        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool SelfTest, bool PetBench, bool PetSweep, bool Help);
+        bool Quick, string? CsvPath, bool SmartOnly, bool Legacy, bool SelfTest, bool PetBench, bool PetSweep, bool Help, string Loadout, bool Unpatched);
     private sealed record Matchup(string Foe, BattleBenchSlot[] Slots);
     private readonly record struct FightStats(bool Won, double Seconds, double HpPct, double FocusPct,
         double EnemyHpPct, int Kills, int PillsTaken);
@@ -104,17 +112,15 @@ internal static partial class Program
         }
 
         // Apply combat patches once, then toggle ModConfig.Current.Enabled for clean A/B comparisons.
-        var harmony = new Harmony("smarter.auto_combat.bench");
-        SmartCombatPatches.Apply(harmony);
-        SmartTaming.Apply(harmony);
+        // --unpatched leaves the game alone, to prove that the disabled mod plays exactly like it.
+        if (!options.Unpatched)
+        {
+            var harmony = new Harmony("smarter.auto_combat.bench");
+            SmartCombatPatches.Apply(harmony);
+            SmartTaming.Apply(harmony);
+        }
 
-        var kits = BattleBench.Kits(catalog);
-        // Use the highest available volume per school, as in the legacy bench.
-        var schoolKits = kits
-            .GroupBy(k => k.Book.Class, StringComparer.Ordinal)
-            .Select(g => g.OrderByDescending(k => k.Book.Volume).First())
-            .OrderBy(k => k.Book.Class, StringComparer.Ordinal)
-            .ToList();
+        var schoolKits = BuildKits(catalog, options.Loadout);
 
         if (options.SelfTest)
             return RunSelfTest(catalog, schoolKits);
@@ -138,9 +144,9 @@ internal static partial class Program
         else
         {
             var summaries = new List<(string Name, Comparison Total)>();
-            foreach (var suite in Suites.Where(s => options.Selected.Count == 0 || options.Selected.Contains(s.Name)))
+            foreach (var suite in Suites.Where(s => options.Selected.Count == 0 ? s.Name != "volley" : options.Selected.Contains(s.Name)))
             {
-                summaries.Add((suite.Name, RunSuite(catalog, schoolKits, suite, options, csv)));
+                summaries.Add((suite.Name, RunSuite(catalog, schoolKits, ForLoadout(suite, options.Loadout), options, csv)));
             }
 
             Console.WriteLine("\n=== SUMMARY (fights per AI | vanilla | smart | paired wins) ===");
@@ -156,7 +162,8 @@ internal static partial class Program
         int? seeds = null;
         int? seedBase = null;
         string? csvPath = null;
-        bool quick = false, smartOnly = false, legacy = false, selfTest = false, petBench = false, petSweep = false, help = false;
+        bool quick = false, smartOnly = false, legacy = false, selfTest = false, petBench = false, petSweep = false, help = false, unpatched = false;
+        string loadout = Loadouts[0];
         for (int i = 0; i < args.Length; i++)
         {
             string flag = args[i];
@@ -188,6 +195,11 @@ internal static partial class Program
                     seedBase = first;
                     break;
                 case "--csv": csvPath = Value(); break;
+                case "--loadout":
+                    loadout = Value();
+                    if (!Loadouts.Contains(loadout)) throw new ArgumentException($"Unknown loadout: '{loadout}'.");
+                    break;
+                case "--unpatched": unpatched = true; break;
                 case "--quick": quick = true; break;
                 case "--smart-only": smartOnly = true; break;
                 case "--legacy": legacy = true; break;
@@ -199,21 +211,22 @@ internal static partial class Program
             }
         }
 
-        bool customRun = selected.Count > 0 || seeds.HasValue || seedBase.HasValue || quick || smartOnly;
+        bool customRun = selected.Count > 0 || seeds.HasValue || seedBase.HasValue || quick || smartOnly || unpatched || loadout != Loadouts[0];
         if (selfTest && (customRun || legacy || csvPath is not null))
             throw new ArgumentException("--self-test uses fixed regression cases and cannot be combined with benchmark options.");
         if (legacy && customRun)
             throw new ArgumentException("--legacy preserves historical suites, seeds and A/B runs; only --csv can customize its output.");
 
-        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, selfTest, petBench, petSweep, help);
+        return new Options(selected, seeds, seedBase ?? DefaultSeedBase, quick, csvPath, smartOnly, legacy, selfTest, petBench, petSweep, help, loadout, unpatched);
     }
 
     private static void PrintUsage()
     {
         Console.WriteLine("Usage: SmarterAutoBench [--suite <name[,name]>] [--quick] [--seeds <N>] " +
-            "[--seed-base <int>] [--smart-only] [--csv <path>]");
+            "[--seed-base <int>] [--loadout <name>] [--smart-only] [--unpatched] [--csv <path>]");
         Console.WriteLine($"       SmarterAutoBench --legacy [--csv <path>] | --self-test | --verify-loader | --help\n" +
             $"Suites (default: all at full counts): {string.Join(", ", Suites.Select(s => s.Name))}\n" +
+            $"Loadouts: {string.Join(", ", Loadouts)} (default: {Loadouts[0]})\n" +
             $"Seeds are consecutive from --seed-base (default: {DefaultSeedBase}); --seeds overrides full/quick counts.");
     }
 
@@ -270,8 +283,12 @@ internal static partial class Program
             case "group3":
                 yield return GroupMatchup(player, suite.HumanFoe);
                 break;
+            case "volley":
+                foreach (var (species, tier) in VolleySpecies)
+                    yield return MakeMatchup(species, Human(kit, tier), BeastChief(species));
+                break;
             case "boss":
-                foreach (string species in BossSpecies)
+                foreach (string species in suite.Player.Realm == "炼气" ? Array.Empty<string>() : BossSpecies)
                     yield return MakeMatchup(species, player, BeastChief(species));
                 var chief = kits[(playerIndex + 1) % kits.Count];
                 yield return MakeMatchup($"chief.{chief.Book.Class}", player,
@@ -436,6 +453,14 @@ internal static partial class Program
     private static string CsvCell(string value) => value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0
         ? value : "\"" + value.Replace("\"", "\"\"") + "\"";
 
+    // The game's own rule (CombatService.SideOf): driving the foes off or winning on judgment counts too.
+    internal static bool SideWon(CombatSnapshot snap, int team) => snap.Status switch
+    {
+        CombatStatus.Won or CombatStatus.Judged => snap.ResultTeam == team,
+        CombatStatus.Fled => snap.ResultTeam is { } left && left != team && snap.Units.Any(u => u.Team == team && !u.Defeated && !u.Fled),
+        _ => false
+    };
+
     private static FightStats RunFight(IContentCatalog catalog, BattleBenchSlot[] slots, long seed, bool smart)
     {
         ModConfig.Current.Enabled = smart;
@@ -446,7 +471,7 @@ internal static partial class Program
         var playerId = fight.Session.PlayerId!;
         var playerUnit = snap.Units.First(u => u.Id == playerId);
         var enemies = snap.Units.Where(u => u.Team != playerUnit.Team).ToArray();
-        bool won = snap.Status == CombatStatus.Won && !playerUnit.Defeated && enemies.All(u => u.Defeated || u.Fled);
+        bool won = SideWon(snap, playerUnit.Team);
         double hpPct = playerUnit.VitalityCap > 0 ? Math.Max(0.0, 100.0 * playerUnit.Vitality / playerUnit.VitalityCap) : 0.0;
         double focusPct = playerUnit.FocusCap > 0 ? Math.Max(0.0, 100.0 * playerUnit.Focus / playerUnit.FocusCap) : 0.0;
         double enemyCap = enemies.Sum(u => (double)u.VitalityCap);

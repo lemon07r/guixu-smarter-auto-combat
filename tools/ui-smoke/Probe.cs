@@ -50,9 +50,10 @@ public static class ProbeMod
     static async Task Run(ScreenRouter router)
     {
         for (int i = 0; i < 6000 && !(System.IO.File.ReadAllText(Dir + "/../run-" + Tag + ".log").Contains("menu-ready")); i += 30) await Wait(30);
-        await Wait(120); Log("screen " + router.CurrentControl?.GetType().Name); await Shot("00-menu");
+        await Wait(120); Log("screen " + router.CurrentControl?.GetType().Name + " window " + B.GetWindow().Size + " canvas " + B.GetViewport().GetVisibleRect().Size); await Shot("00-menu");
         foreach (var b in Buttons("").Where(b => b.Text is "知道了" or "Got it")) b.EmitSignal(BaseButton.SignalName.Pressed);
-        await Step("keys", async () => { foreach (var (k, n) in new[] { (Key.F6, "F6"), (Key.F7, "F7"), (Key.F8, "F8") }) { await KeyPress(k); await Shot("01-panel-" + n); Log(n + " top nodes " + string.Join(",", B.GetTree().Root.GetChildren().Concat(B.GetChildren()).TakeLast(4).Select(x => x.Name + ":" + x.GetType().Name))); await KeyPress(k); await Wait(5); } });
+        await Step("keys", async () => { foreach (var (k, n) in new[] { (Key.F6, "F6"), (Key.F7, "F7"), (Key.F8, "F8"), (Key.F9, "F9") }) { await KeyPress(k); await Shot("01-panel-" + n); Log(n + " top nodes " + string.Join(",", B.GetTree().Root.GetChildren().Concat(B.GetChildren()).TakeLast(4).Select(x => x.Name + ":" + x.GetType().Name))); await KeyPress(k); await Wait(5); } });
+        if (System.Environment.GetEnvironmentVariable("PROBE_SAVE") == "1") { await Step("save", () => Saves(router)); Log("DONE"); B.GetTree().Quit(); return; }
         await Step("world", async () =>
         {
             Call(B, "CreateWorldForDiagnostics", 4242); await Wait(10);
@@ -69,7 +70,148 @@ public static class ProbeMod
             }
         });
         await Step("comms", () => Comms(router));
+        await Step("battle", () => Battle(router));
         Log("DONE"); B.GetTree().Quit();
+    }
+    // A copied save: the game migrates it, then it is saved, loaded and saved again. run.sh compares the files.
+    static async Task Saves(ScreenRouter router)
+    {
+        Call(B, "CreateWorldForDiagnostics", 4242); await Wait(10);
+        async Task<bool> Load(int n) => await (Task<bool>)Call(B, "LoadSlotForDiagnosticsAsync", new SaveSlot(SaveSlotKind.Manual, n))!;
+        async Task Save(int n) => await (Task)Call(B, "SaveToSlotForDiagnosticsAsync", new SaveSlot(SaveSlotKind.Manual, n))!;
+        string Sum() { var w = F<WorldSnapshot>(B, "_activeWorld")!; var p = w.PlayerCharacter; return $"{w.CurrentDate} {p.Realm} stones {p.SpiritStones} items {p.Possessions?.Count} beasts {w.PlayerBeasts.Count()} people {w.Characters.Count} letters {w.LetterList.Count()}"; }
+        if (!await Load(1)) { Log("FAIL save did not load"); return; }
+        string first = Sum(); Log("save loaded " + first); router.Navigate(ScreenId.Location); await Wait(240); await Shot("80-save-loaded");
+        foreach (var (k, n) in new[] { (Key.F6, "F6"), (Key.F7, "F7"), (Key.F8, "F8"), (Key.F9, "F9") }) { await KeyPress(k); await Shot("81-save-" + n); await KeyPress(k); await Wait(5); }
+        await Save(2);
+        if (!await Load(2)) { Log("FAIL save did not reload"); return; }
+        string second = Sum(); Log($"{(first == second ? "" : "FAIL ")}save reloaded {second}"); await Save(3);
+        await Pet(Load, Save);
+        await Step("choices", () => Choices(router, Load));
+        Call(B, "CreateWorldForDiagnostics", 4242); router.Navigate(ScreenId.Location); await Wait(120); await Tips("86-story", new(), story: true);
+        await Load(2);
+        // Cross a month end with the mods' monthly hooks running.
+        await (Task<string>)Call(B, "RestAndReadOldNewsForDiagnostics", 35)!; router.Navigate(ScreenId.Location); await Wait(120); Log("save after 35 days " + Sum()); await Tips("82-save-next-month", new(), story: true); await Save(4);
+    }
+    // Choice windows on screen: what each option's tooltip says, and a picture with the mouse on the first one.
+    static async Task Choices(ScreenRouter router, Func<int, Task<bool>> load)
+    {
+        var content = F<IContentCatalog>(B, "_content")!;
+        await load(2); router.Navigate(ScreenId.Location); await Wait(120);
+        var w = F<WorldSnapshot>(B, "_activeWorld")!; var who = w.Characters.First(c => c.PersonId != w.PlayerPersonId && c.IsAlive && c.AgeYears >= 18);
+        Call(B, "AdoptWorld", w with { Contracts = w.ContractList.Append(Xgame.Application.Contracting.ContractService.NewLoan("probe.loan", who.PersonId, w.PlayerPersonId, 300, content.LendingModel, w.PlayerLocationId, w.CurrentDate)).ToArray() });
+        PendingChoiceEvent? now = null; var screen = router.CurrentControl!; var port = V(V(screen, "Context")!, "World")!; var get = AccessTools.Property(port.GetType(), "GetPendingChoice");
+        get.SetValue(port, (Func<PendingChoiceEvent?>)(() => now));
+        foreach (string kind in new[] { "debt_at_door", "ransom_at_door", "kin_beast_attack", "road.stranded_youth" }.Where(k => content.Events.ForKind(k) != null))
+        {
+            var t = content.Events.ForKind(kind)!; now = new PendingChoiceEvent(t.Title, t.Body, t.OptionList, t.Kind, FigurePersonId: who.PersonId);
+            var before = Tooltips(); Call(screen, "PresentDoorChoice", false); await Tips("84-choice-" + kind, before);
+            now = null; var ui = V(screen, "_ui")!; Call(ui, "ClosePopup"); Call(ui, "Close"); await Wait(20);
+        }
+    }
+    static HashSet<ulong> Tooltips() => All(B.GetTree().Root).OfType<Control>().Where(c => c.IsVisibleInTree() && c.TooltipText.Length > 0).Select(c => c.GetInstanceId()).ToHashSet();
+    static async Task Tips(string shot, HashSet<ulong> before, bool story = false)
+    {
+        List<Control> Found() => All(B.GetTree().Root).OfType<Control>().Where(c => c.IsVisibleInTree() && c.TooltipText.Length > 0 && !before.Contains(c.GetInstanceId()) && (!story || c.Name.ToString().StartsWith("StoryChoice_"))).ToList();
+        for (int i = 0; i < 40 && Found().Count == 0; i++) { await Wait(10); foreach (var b in Buttons("").Where(b => b.Text is "知道了" or "Got it")) b.EmitSignal(BaseButton.SignalName.Pressed); if (story) await KeyPress(Key.Space); }
+        // Story options are previewed on the first hover, so hover each one before reading it. The first stays on the picture.
+        var found = Found(); if (found.Count == 0) Log($"save tip {shot}: none. Buttons " + string.Join(",", Buttons("").Select(b => b.Name + "=" + b.Text.Replace("\n", "")).TakeLast(12)));
+        foreach (var c in found.AsEnumerable().Reverse())
+        {
+            if (!GodotObject.IsInstanceValid(c)) { Log($"save tip {shot}: option rebuilt"); continue; }
+            foreach (int step in new[] { 3, 0 }) { var at = c.GetViewport().GetFinalTransform() * c.GetGlobalTransformWithCanvas() * (c.Size / 2) - new Vector2(step, 0); Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at }); await Wait(step == 0 ? 90 : 5); }
+            var choices = story ? AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "clear.choices")?.GetType("ClearChoices.ModConfig") : null;
+            if (choices != null && c == found[0])
+            {
+                var cfg = AccessTools.Property(choices, "Current")!.GetValue(null)!; var show = cfg.GetType().GetProperty("ShowMainlineDialogues")!; var on = c.GetViewport().GetFinalTransform() * c.GetGlobalTransformWithCanvas() * (c.Size / 2);
+                async Task<int> Again() { foreach (var q in new[] { new Vector2(5, 5), on - new Vector2(3, 0), on }) { Input.ParseInputEvent(new InputEventMouseMotion { Position = q, GlobalPosition = q }); await Wait(30); } return c.TooltipText.Length; }
+                int full = c.TooltipText.Length; show.SetValue(cfg, false); int off = await Again(); show.SetValue(cfg, true); int back = await Again(); await Wait(60);
+                Log($"{(off < full && back == full ? "" : "FAIL ")}save tip {shot} setting off and on: {full} then {off} then {back} characters");
+            }
+            string shown = All(B.GetTree().Root).OfType<Control>().Any(x => x.GetType().Name.Contains("Tooltip") && x.IsVisibleInTree()) ? "" : " (no card on screen)";
+            Log($"save tip {shot} {c.Name}{shown}: " + c.TooltipText.Replace("\n", " / "));
+        }
+        await B.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); B.GetViewport().GetTexture().GetImage().SavePng($"{Dir}/{Tag}-{shot}.png");
+    }
+    // Auto-Pet at the player's cave. Loading the same morning twice must pet the beasts twice.
+    static async Task Pet(Func<int, Task<bool>> load, Func<int, Task> save)
+    {
+        var mod = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "smarter.auto_combat"); if (mod == null) return;
+        var cfg = mod.GetType("SmarterAutoCombat.ModConfig")!.GetProperty("Current")!.GetValue(null)!; var find = mod.GetType("SmarterAutoCombat.AutoPet")!.GetMethod("FindPettableBeasts")!;
+        var content = F<IContentCatalog>(B, "_content")!;
+        int Left() => ((System.Collections.ICollection)find.Invoke(null, new object?[] { F<WorldSnapshot>(B, "_activeWorld")!, content, null })!).Count;
+        var w = F<WorldSnapshot>(B, "_activeWorld")!; string? home = Xgame.Application.World.FamilyBirths.PlayerHome(w, content);
+        Call(B, "AdoptWorld", w with { Characters = w.Characters.Select(c => c.PersonId == w.PlayerPersonId ? c with { LocationId = home! } : c).ToList(), Beasts = w.BeastRoster.Select(b => w.PlayerBeasts.Any(x => x.BeastId == b.BeastId) ? b with { Affinity = 50, InGarden = true, BoardedAt = home, PettedDay = 0 } : b).ToList() });
+        await Wait(10); await save(5); int before = Left(); Log($"{(before == 0 ? "FAIL " : "")}save pet: {before} beasts to pet at {home}");
+        cfg.GetType().GetProperty("AutoPet")!.SetValue(cfg, true);
+        foreach (int round in new[] { 1, 2 }) { await load(5); int start = Left();
+            // The second time a notice stays open for five seconds first.
+            if (round == 2)
+            {
+                var router = F<ScreenRouter>(B, "_screenRouter")!; var ui = V(router.CurrentControl!, "_ui")!;
+                Call(ui, "ShowDetails", "probe", "notice"); await Wait(300); int held = Left(); bool open = (bool)V(ui, "IsPopupOpen")!; Call(ui, "ClosePopup");
+                Log($"{(open && held == start ? "" : "FAIL ")}save pet waits for a notice: open {open}, {held} left");
+            }
+            await Wait(240); int left = Left(); Log($"{(left > 0 ? "FAIL " : "")}save pet load {round}: {start} then {left} left"); }
+        cfg.GetType().GetProperty("AutoPet")!.SetValue(cfg, false); await Shot("83-save-petted");
+    }
+    static object? V(object o, string n) => AccessTools.Field(o.GetType(), n)?.GetValue(o) ?? AccessTools.Property(o.GetType(), n)?.GetValue(o);
+    static async Task<bool> Until(int frames, Func<bool> done) { for (int i = 0; i < frames; i++) { if (done()) return true; await Wait(1); } return done(); }
+    // A real spar: auto-start, then a Tactical Pause order during auto-battle through the player's own keys.
+    static async Task Battle(ScreenRouter router)
+    {
+        var cfg = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "smarter.auto_combat")?.GetType("SmarterAutoCombat.ModConfig")?.GetProperty("Current")?.GetValue(null);
+        void Set(string n, bool on) { if (cfg != null) cfg.GetType().GetProperty(n)!.SetValue(cfg, on); }
+        Set("AutoStartInBattle", true);
+        foreach (bool feature in new[] { true, false })
+        {
+            Set("TacticalPauseInAuto", feature);
+            Call(B, "CreateWorldForDiagnostics", 4242); router.Navigate(ScreenId.Location); await Wait(60);
+            var w = F<WorldSnapshot>(B, "_activeWorld")!;
+            string foe = w.Characters.First(c => c.PersonId != w.PlayerPersonId && c.IsAlive && c.AgeYears is >= 18 and < 60 && c.Realm == w.PlayerCharacter.Realm).PersonId;
+            Call(B, "AdoptWorld", w with { Characters = w.Characters.Select(c => c.PersonId == foe ? c with { LocationId = w.PlayerCharacter.LocationId } : c).ToList() });
+            bool started = (bool)Call(B, "StartSparForDiagnostics", foe)!; router.Navigate(ScreenId.Battle); await Wait(60);
+            if (feature) await Shot("69-battle-faceoff");
+            Call(router, "EnterBattle", false);
+            bool fighting = await Until(2400, () => router.CurrentControl?.GetType().Name == "BattleScreen" && V(router.CurrentControl, "_phase")?.ToString() == "Fighting");
+            var screen = router.CurrentControl!; Log($"battle started {started} fighting {fighting} on {screen.GetType().Name}");
+            if (!fighting) { await Shot("70-battle-stuck"); Log("FAIL battle did not start"); return; }
+            bool Auto() => (bool)V(screen, "_auto")!; bool Tactical() => (bool)V(screen, "_tactical")!;
+            Key pauseKey = InputMap.ActionGetEvents("battle_tactical_pause").OfType<InputEventKey>().First().PhysicalKeycode;
+            await Wait(5); bool auto = Auto(); await Shot(feature ? "70-battle-auto" : "75-battle-auto-off");
+            Log($"{(cfg != null && !auto ? "FAIL " : "")}battle auto-start {auto}");
+            await KeyPress(pauseKey); bool paused = Tactical();
+            Log($"{(cfg != null && paused != feature ? "FAIL " : "")}battle feature {feature}: pause during auto {paused}");
+            if (!paused || cfg == null) continue;
+            await Shot("71-battle-paused");
+            var world = V(V(screen, "_session")!, "World")!;
+            var cells = (Array)V(screen, "_cells")!;
+            for (int i = 0; i < cells.Length && V(screen, "_choice") == null; i++)
+                if (cells.GetValue(i) != null && InputMap.ActionGetEvents("battle_cell_" + i).OfType<InputEventKey>().FirstOrDefault() is { } key) await KeyPress(key.PhysicalKeycode);
+            await Wait(5); var choice = V(screen, "_choice"); await Shot("72-battle-selected");
+            if (choice == null) { Log("FAIL battle no skill could be selected; actions " + string.Join(",", InputMap.GetActions().Where(a => a.ToString().StartsWith("battle_")))); return; }
+            if ((bool)V(choice, "NeedsAim")!)
+            {
+                var units = (System.Collections.IEnumerable)V(V(world, "Snapshot")!, "Units")!; object target = null!;
+                foreach (var u in units) if (!(bool)V(u, "IsPlayer")!) { target = u; break; }
+                var at = (Vector2)Call(screen, "ProjectForDiagnostics", V(target, "Position"))! + new Vector2(0, -60);
+                at = screen.GetViewport().GetFinalTransform() * ((Control)V(screen, "_stage")!).GetGlobalTransformWithCanvas() * at; Log($"battle aim at {at}");
+                Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at }); await Wait(3);
+                foreach (bool down in new[] { true, false }) { Input.ParseInputEvent(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = down }); await Wait(3); }
+            }
+            string want = V(V(V(screen, "_choice")!, "Skill")!, "MethodId")!.ToString()!; await Shot("73-battle-aimed");
+            await KeyPress(pauseKey);
+            if (Tactical()) { Log("FAIL battle order still needs an aim: " + V(screen, "_pauseNotice")); return; }
+            var cast = new List<string>(); string? last = null; bool sawManual = false;
+            bool back = await Until(1500, () =>
+            {
+                bool manual = !Auto(); sawManual |= manual;
+                foreach (var u in (System.Collections.IEnumerable)V(V(world, "Snapshot")!, "Units")!) if ((bool)V(u, "IsPlayer")!) { var c = V(u, "Casting")?.ToString(); if (manual && c != null && c != last) cast.Add(c); last = c; }
+                return sawManual && !manual;
+            });
+            bool good = back && cast.Count == 1 && cast[0].StartsWith(want);
+            Log($"{(good ? "" : "FAIL ")}battle order {want}: cast while manual [{string.Join(",", cast)}], auto back {back}"); await Shot("74-battle-resumed");
+        }
     }
     // Opens the Comms Talisman the way the HUD button does, without and with a pending gift.
     static async Task Comms(ScreenRouter router)
@@ -119,6 +261,32 @@ public static class ProbeMod
             b.EmitSignal(BaseButton.SignalName.Pressed); await Wait(10); Log("pressed " + name + " -> " + (GodotObject.IsInstanceValid(b) ? b.Text : "rebuilt")); await Shot($"{P}-btn{n++}-{name}"); if (!name.Contains("Mode_") && !name.Contains("Tier") && !name.Contains("Stat") && !name.Contains("Spec")) { await KeyPress(Key.Escape); await Wait(8); }
             if (!room.IsVisibleInTree()) { Log("room closed after " + name); Call(screen, "TryOpenBuildingRoom", hits[0].Slot); await Wait(20); }
         }
+        if (names.Contains("CraftOptPlanBtn")) await Step("planner " + disc, async () =>
+        {
+            string Tray() => string.Join(" + ", ((List<(string ItemId, int Quantity)?>)AccessTools.Field(typeof(BuildingRoomScene), disc == "炼丹" ? "_inputs" : "_forgeInputs")!.GetValue(room)!).Select(x => x is { } v ? v.ItemId + "x" + v.Quantity : "-"));
+            string was = Tray(); Buttons("CraftOptPlanBtn").First().EmitSignal(BaseButton.SignalName.Pressed); await Wait(150);
+            var other = Buttons("").LastOrDefault(b => b.Text.StartsWith("省料") || b.Text.StartsWith("Economy")); other?.EmitSignal(BaseButton.SignalName.Pressed); await Wait(150);
+            Log("planner " + string.Join(" | ", All(B.GetTree().Root).OfType<Label>().Where(l => l.IsVisibleInTree() && (l.Text.Contains("方案") || l.Text.StartsWith("Plan"))).Select(l => l.Text).Take(4)));
+            var apply = Buttons("").FirstOrDefault(b => b.Text.Contains("填入锻台") || b.Text.Contains("填入第一种") || b.Text.Contains("Apply")); await Shot(P + "-planner");
+            if (apply == null || apply.Disabled) { Log("planner apply " + (apply == null ? "missing" : "off")); await KeyPress(Key.Escape); return; }
+            apply.EmitSignal(BaseButton.SignalName.Pressed); await Wait(40); Log($"planner applied: {was} -> {Tray()}"); await Shot(P + "-applied");
+            await KeyPress(Key.Escape); await Wait(10); if (!room.IsVisibleInTree()) { Call(screen, "TryOpenBuildingRoom", hits[0].Slot); await Wait(30); }
+            // Hover a real material tile, then press the sourcing key. The game binds the same key to quick load.
+            if (disc != "炼丹") return; // The opening story covers the later rooms and blocks the mouse.
+            bool Visible(string type) => All(B.GetTree().Root).OfType<Control>().Any(c => c.GetType().Name == type && c.IsVisibleInTree());
+            bool Sourcing() => (bool)AccessTools.Property(AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "crafting.optimizer").GetType("CraftingOptimizer.SourcingModal"), "IsOpen")!.GetValue(null)!;
+            async Task Mouse(Vector2 p) { foreach (int step in new[] { 3, 0 }) { var q = p - new Vector2(step, 0); Input.ParseInputEvent(new InputEventMouseMotion { Position = q, GlobalPosition = q }); await Wait(40); } }
+            // The game keeps a 16:9 picture and puts bars beside it on other screens.
+            Vector2 size = B.GetWindow().Size; float fit = Math.Min(size.X / 1920f, size.Y / 1080f); var on = new Vector2(1386, 463) * fit + (size - new Vector2(1920, 1080) * fit) / 2;
+            await Mouse(on); await Shot(P + "-hover"); Log("F9 mouse over " + B.GetViewport().GuiGetHoveredControl()?.Name + ", tooltip " + Visible("ItemTooltip")); await KeyPress(Key.F9); await Wait(20); await Shot(P + "-F9");
+            Log($"{(Sourcing() && !Visible("SaveLoadPage") ? "" : "FAIL ")}F9 on an item: sourcing {Sourcing()}, quick load {Visible("SaveLoadPage")}");
+            await KeyPress(Key.F9); await Wait(20); Log($"{(!Sourcing() && !Visible("SaveLoadPage") ? "" : "FAIL ")}F9 again: sourcing {Sourcing()}, quick load {Visible("SaveLoadPage")}");
+            if (Sourcing()) { await KeyPress(Key.Escape); await Wait(10); }
+            await Mouse(new Vector2(30, 600)); await KeyPress(Key.F9); await Wait(20);
+            Log($"{(!Sourcing() && Visible("SaveLoadPage") ? "" : "FAIL ")}F9 off an item: sourcing {Sourcing()}, quick load {Visible("SaveLoadPage")}");
+            await KeyPress(Key.Escape); await Wait(10); if (Visible("SaveLoadPage")) { await KeyPress(Key.Escape); await Wait(10); }
+            if (!room.IsVisibleInTree()) { Call(screen, "TryOpenBuildingRoom", hits[0].Slot); await Wait(30); }
+        });
         await Step("commission " + disc, async () =>
         {
             var hired = AccessTools.Field(typeof(BuildingRoomScene), "_commissioned");

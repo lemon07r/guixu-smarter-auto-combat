@@ -43,17 +43,20 @@ internal static class PetBench
         double PetTeamDmgSharePct,
         double DurationSec);
 
+    private static readonly System.Reflection.MethodInfo PickedMoves = HarmonyLib.AccessTools.Method(typeof(BattleBench), "PickedMoves")
+        ?? throw new MissingMethodException(nameof(BattleBench), "PickedMoves");
+
     public static IReadOnlyList<PetScenario> Scenarios { get; } = new[]
     {
         new PetScenario("melee_tiger_found_1v1", "sword", "筑基", 5, "aggressive",
             new[] { ("beast.ember_tiger", "筑基", 4) },
-            new[] { ("human", "blade", "筑基", 6, false) }),
-        new PetScenario("melee_boar_qi_2v2", "blade", "炼气", 10, "aggressive",
-            new[] { ("beast.ironback_boar", "炼气", 10) },
-            new[] { ("beast", "beast.grey_wolf", "炼气", 9, false), ("beast", "beast.grey_wolf", "炼气", 8, false) }),
+            new[] { ("human", "fist", "筑基", 6, false) }),
+        new PetScenario("melee_boar_qi_2v2", "fist", "炼气", 6, "aggressive",
+            new[] { ("beast.ironback_boar", "炼气", 6) },
+            new[] { ("beast", "beast.grey_wolf", "炼气", 9, false), ("beast", "beast.grey_wolf", "炼气", 9, false), ("beast", "beast.grey_wolf", "炼气", 9, false) }),
         new PetScenario("ranged_owl_found_2v2", "fire", "筑基", 5, "aggressive",
             new[] { ("beast.pine_heart_owl", "筑基", 4) },
-            new[] { ("human", "sword", "筑基", 4, false), ("human", "spear", "筑基", 3, false) }),
+            new[] { ("human", "sword", "筑基", 4, false), ("human", "metal", "筑基", 3, false) }),
         new PetScenario("ranged_fox_core_2v2", "wood", "金丹", 5, "aggressive",
             new[] { ("beast.mist_fox", "金丹", 4) },
             new[] { ("human", "sword", "金丹", 4, false), ("human", "fire", "金丹", 3, false) }),
@@ -68,26 +71,26 @@ internal static class PetBench
             new[] { ("human", "wind", "筑基", 5, false), ("human", "sword", "筑基", 4, false) }),
         new PetScenario("weak_pet_qi_in_found", "sword", "筑基", 6, "aggressive",
             new[] { ("beast.ember_tiger", "炼气", 10) },
-            new[] { ("human", "blade", "筑基", 5, false), ("human", "fire", "筑基", 4, false) }),
+            new[] { ("human", "fist", "筑基", 5, false) }),
         new PetScenario("weak_pet_found_in_core", "fire", "金丹", 5, "aggressive",
             new[] { ("beast.mist_fox", "筑基", 5) },
-            new[] { ("human", "sword", "金丹", 4, false), ("human", "thunder", "金丹", 3, false) }),
+            new[] { ("human", "sword", "金丹", 4, false) }),
         new PetScenario("group_2pets_vs_3foes", "sword", "筑基", 6, "aggressive",
             new[] { ("beast.ember_tiger", "筑基", 5), ("beast.pine_heart_owl", "筑基", 5) },
-            new[] { ("human", "blade", "筑基", 4, false), ("human", "fire", "筑基", 4, false), ("human", "water", "筑基", 3, false) }),
+            new[] { ("human", "fist", "筑基", 2, false), ("human", "fire", "筑基", 2, false), ("human", "water", "筑基", 2, false) }),
         new PetScenario("boss_chief_2v1", "sword", "金丹", 4, "aggressive",
             new[] { ("beast.ember_tiger", "金丹", 3) },
-            new[] { ("human", "blade", "金丹", 3, true) }),
+            new[] { ("human", "fist", "筑基", 7, true) }),
         new PetScenario("stance_decisive", "fire", "筑基", 5, "decisive",
             new[] { ("beast.ember_tiger", "筑基", 4) },
-            new[] { ("human", "sword", "筑基", 4, false), ("human", "blade", "筑基", 4, false) }),
+            new[] { ("human", "sword", "筑基", 4, false), ("human", "fist", "筑基", 4, false) }),
         new PetScenario("ally_human_companion", "sword", "金丹", 5, "aggressive",
             Array.Empty<(string, string, int)>(),
-            new[] { ("human", "fire", "金丹", 4, false), ("human", "blade", "金丹", 4, false) },
+            new[] { ("human", "fire", "金丹", 4, false), ("human", "fist", "金丹", 4, false) },
             HasHumanCompanion: true, CompanionOnly: true),
         new PetScenario("ally_puppet_summons", "puppet", "金丹", 5, "aggressive",
             Array.Empty<(string, string, int)>(),
-            new[] { ("human", "sword", "金丹", 4, false), ("human", "fire", "金丹", 3, false) },
+            new[] { ("human", "sword", "筑基", 8, false), ("human", "fire", "筑基", 8, false) },
             PuppetOnly: true),
     };
 
@@ -100,9 +103,14 @@ internal static class PetBench
 
         Console.WriteLine($"\n=== Pet & Ally AI Benchmark (seeds={seeds}, base={seedBase}, stakes=Lethal) ===");
         var baseline = EvaluateConfig(catalog, Scenarios, seeds, seedBase, enabled: false, smartPet: false, smartAlly: false);
-        var smart = EvaluateConfig(catalog, Scenarios, seeds, seedBase, enabled: true, smartPet: true, smartAlly: true);
+        // Each step adds one layer, so a pet gain is never credited with what the player AI did.
+        var player = EvaluateConfig(catalog, Scenarios, seeds, seedBase, enabled: true, smartPet: false, smartAlly: false);
+        var pets = EvaluateConfig(catalog, Scenarios, seeds, seedBase, enabled: true, smartPet: true, smartAlly: false);
+        var allies = EvaluateConfig(catalog, Scenarios, seeds, seedBase, enabled: true, smartPet: true, smartAlly: true);
 
-        PrintComparisonTable("Vanilla vs Smart Pet/Ally AI", baseline, smart);
+        PrintComparisonTable("Player AI: vanilla vs smart player", baseline, player);
+        PrintComparisonTable("Pet AI on top of the player AI", player, pets, s => s.Pets.Count > 0);
+        PrintComparisonTable("Companion and puppet AI on top of both (opt-in)", pets, allies, s => s.Pets.Count == 0);
         return 0;
     }
 
@@ -123,7 +131,7 @@ internal static class PetBench
             ("L6:SuppressOutOnly", () => { SetAllOff(); SmartPetAi.LowHpKitePct = 40.0; SmartPetAi.SuppressWantsOutWhenPlayerAlive = true; }),
             ("Full(NoKite)", () => { SetDefaults(0.0, false); }),
             ("Abl:-Dodge", () => { SetDefaults(0.0, false); SmartPetAi.EnableDodge = false; }),
-            ("Abl:-Escape", () => { SetDefaults(0.0, false); SmartPetAi.EnableEscape = false; }),
+            ("Full+Escape", () => { SetDefaults(0.0, false); SmartPetAi.EnableEscape = true; }),
             ("Abl:-LeadOpen", () => { SetDefaults(0.0, false); SmartPetAi.EnableLeadAndOpen = false; }),
             ("Abl:-NoPlant", () => { SetDefaults(0.0, false); SmartPetAi.DisablePlantToCast = false; }),
             ("Abl:-Targeting", () => { SetDefaults(0.0, false); SmartPetAi.EnableTargeting = false; }),
@@ -170,7 +178,7 @@ internal static class PetBench
             ModConfig.Current.SmartPetAi = true;
             ModConfig.Current.SmartAllyAi = true;
             SmartPetAi.EnableDodge = true;
-            SmartPetAi.EnableEscape = true;
+            SmartPetAi.EnableEscape = false;
             SmartPetAi.EnableLeadAndOpen = true;
             SmartPetAi.DisablePlantToCast = true;
             SmartPetAi.EnableTargeting = true;
@@ -204,22 +212,35 @@ internal static class PetBench
         return list;
     }
 
+    // string.GetHashCode changes on every start, which made runs impossible to repeat.
+    private static int StableHash(string text) => text.Aggregate(17, (hash, c) => unchecked(hash * 31 + c)) & 0xFFFFFF;
+
     private static ScenarioSummary RunScenario(IContentCatalog catalog, PetScenario sc, int seeds, int seedBase)
     {
-        int wins = 0, pSurv = 0;
+        int wins = 0, pSurv = 0, unfinished = 0;
         double sumPHp = 0, sumDur = 0;
         int totalPets = 0, petSurv = 0, petAlive = 0, petFled = 0, petSlain = 0;
         double sumPetHp = 0, sumPetDmg = 0, sumPetTaken = 0, sumTeamDmg = 0;
 
         for (int i = 0; i < seeds; i++)
         {
-            long seed = seedBase + i * 31L + sc.Name.GetHashCode(StringComparison.Ordinal);
-            var session = BuildSession(catalog, sc, seed);
+            long seed = seedBase + i * 31L + StableHash(sc.Name);
+            var (session, driver) = BuildSession(catalog, sc, seed);
             var events = new List<CombatEvent>();
-            for (int step = 0; step < 3600 && session.World.Status == CombatStatus.Running; step++)
+            for (int step = 0; step < 3600 && !session.Ended; step++)
             {
-                session.World.Advance(0.05, CombatCommand.None with { Auto = true });
-                events.AddRange(session.World.DrainEvents());
+                // An unanswered finish-or-spare prompt freezes the fight, which used to count as not won.
+                if (session.World.Waiting is { } waiting)
+                {
+                    string? choice = session.DefersToPlea(waiting) ? "spare" : driver.Choose(waiting);
+                    events.AddRange(choice is null ? session.Decline() : session.Answer(choice));
+                    continue;
+                }
+                events.AddRange(session.Advance(0.05, CombatCommand.None with { Auto = true }));
+            }
+            if (!session.Ended)
+            {
+                unfinished++;
             }
             var snap = session.Snapshot;
 
@@ -227,7 +248,7 @@ internal static class PetBench
             var playerUnit = leftUnits.First(u => u.IsPlayer);
             var rightUnits = snap.Units.Where(u => u.Team == 1).ToList();
 
-            bool won = snap.Status == CombatStatus.Won && !playerUnit.Defeated && rightUnits.All(u => u.Defeated || u.Fled);
+            bool won = Program.SideWon(snap, playerUnit.Team);
             if (won) wins++;
             if (!playerUnit.Defeated) pSurv++;
             sumPHp += playerUnit.VitalityCap > 0 ? Math.Max(0.0, 100.0 * playerUnit.Vitality / playerUnit.VitalityCap) : 0.0;
@@ -274,6 +295,10 @@ internal static class PetBench
             }
         }
 
+        if (unfinished > 0)
+        {
+            Console.WriteLine($"{sc.Name}: {unfinished} of {seeds} fights did not finish in 180 s");
+        }
         int pDen = Math.Max(1, totalPets);
         return new ScenarioSummary(
             sc.Name,
@@ -292,7 +317,7 @@ internal static class PetBench
             sumDur / seeds);
     }
 
-    private static CombatSession BuildSession(IContentCatalog catalog, PetScenario sc, long seed)
+    private static (CombatSession Session, DuelDriver Driver) BuildSession(IContentCatalog catalog, PetScenario sc, long seed)
     {
         CombatStanceDefinition stance = catalog.CombatModel.AllStances[sc.StanceId];
         var kits = BattleBench.Kits(catalog)
@@ -304,7 +329,7 @@ internal static class PetBench
 
         CombatSide MakeHumanSide(string personId, string school, string realm, int stage, int slotIdx, bool chief = false)
         {
-            if (!kits.TryGetValue(school, out var kit)) kit = kits.Values.First();
+            if (!kits.TryGetValue(school, out var kit)) throw new InvalidOperationException($"No school '{school}' (scenario {sc.Name}).");
             var slot = new BattleBenchSlot
             {
                 Kind = "human",
@@ -319,6 +344,14 @@ internal static class PetBench
             WorldCharacter wc = BattleBench.PersonOf(slot, slotIdx, catalog) with { PersonId = personId };
             DuelLoadout loadout = CombatService.LoadoutFor(wc, catalog.CombatMethods, stance, catalog.CultivationModel,
                 catalog.Items, catalog.Effects, catalog.CombatModel, catalog.CultivationMethods, catalog.Engravings);
+            // LoadoutFor only knows the arts the benchmark person has learned, which is a bare punch. Equip the school's moves
+            // the way BattleBench.Begin does.
+            var held = loadout.CarriedItems.Select(c => c.MethodId).ToHashSet(StringComparer.Ordinal);
+            loadout = loadout with
+            {
+                Methods = loadout.Methods.Where(m => !m.IsActive || held.Contains(m.Id))
+                    .Concat((IEnumerable<CombatMethodDefinition>)PickedMoves.Invoke(null, new object[] { kit.Moves, wc, catalog })!).ToList()
+            };
             var who = CombatService.ToCombatant(wc, catalog.CultivationModel, ctx);
             if (chief)
             {
@@ -376,11 +409,12 @@ internal static class PetBench
             {
                 new() { Kind = "human", Realm = sc.PlayerRealm, Stage = sc.PlayerStage, Moves = pKit.Moves, Movement = pKit.Movement, Guard = pKit.Guard, Trait = pKit.Trait },
                 new(), new(), new(),
-                new() { Kind = "human", Realm = sc.PlayerRealm, Stage = sc.PlayerStage, Moves = fKit1.Moves, Movement = fKit1.Movement, Guard = fKit1.Guard, Trait = fKit1.Trait },
-                new() { Kind = "human", Realm = sc.PlayerRealm, Stage = Math.Max(1, sc.PlayerStage - 1), Moves = fKit2.Moves, Movement = fKit2.Movement, Guard = fKit2.Guard, Trait = fKit2.Trait },
+                new() { Kind = "human", Realm = "筑基", Stage = 8, Moves = fKit1.Moves, Movement = fKit1.Movement, Guard = fKit1.Guard, Trait = fKit1.Trait },
+                new() { Kind = "human", Realm = "筑基", Stage = 8, Moves = fKit2.Moves, Movement = fKit2.Movement, Guard = fKit2.Guard, Trait = fKit2.Trait },
                 new(), new()
             };
-            return BattleBench.Begin(slots, BattleBenchMode.Spar, catalog, seed).Session;
+            var fight = BattleBench.Begin(slots, BattleBenchMode.Spar, catalog, seed);
+            return (fight.Session, fight.Driver!);
         }
 
         var driver = new DuelDriver(playerId, true);
@@ -389,7 +423,7 @@ internal static class PetBench
             catalog.CombatModel, catalog.Effects, catalog.CombatFxCatalog,
             DuelStakes.Lethal, ambush: false, seed: seed, driver: driver);
         driver.Session = session;
-        return session;
+        return (session, driver);
     }
 
     private static ScenarioSummary Aggregate(string label, IReadOnlyList<ScenarioSummary> rows)
@@ -412,8 +446,14 @@ internal static class PetBench
             rows.Average(r => r.DurationSec));
     }
 
-    private static void PrintComparisonTable(string title, IReadOnlyList<ScenarioSummary> baseRows, IReadOnlyList<ScenarioSummary> smartRows)
+    private static void PrintComparisonTable(string title, IReadOnlyList<ScenarioSummary> baseRows, IReadOnlyList<ScenarioSummary> smartRows, Func<PetScenario, bool>? only = null)
     {
+        if (only != null)
+        {
+            var names = Scenarios.Where(only).Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
+            baseRows = baseRows.Where(r => names.Contains(r.Name)).ToList();
+            smartRows = smartRows.Where(r => names.Contains(r.Name)).ToList();
+        }
         Console.WriteLine($"\n--- {title} ---");
         Console.WriteLine($"{"Scenario",-24} | {"Win%(V->S)",13} | {"PetSurv%(V->S)",15} | {"Slain%(V->S)",13} | {"PetHP%(V->S)",13} | {"PetDmg(V->S)",13}");
         Console.WriteLine(new string('-', 105));
