@@ -4,7 +4,7 @@
 
 **Switching from Always Visible Treasure Caches?** This independent replacement fixes the repeated vitality loss and guardian fights. Disable the old mod, restart, enable **F8 → Reveal Treasure Caches**, then reopen the county map.
 
-A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, targeting the `bugbeta` test branch, `2.2.4`, also checked against 1.1.2 game code; the default branch is expected to work) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
+A lightweight Harmony code mod for **Guixu Cultivation: Mortal Realm** (*归墟行*, AppID `5264930`, only the latest `bugbeta` branch is supported, currently `2.2.4`) that upgrades the game's built-in player auto-combat AI (`Brains.Decide`) across all 14 schools and allied **Spirit Beast AI**, and includes **Cave Auto-Petting & Pet Care QoL**, **Auto-Chat**, **Comms Talisman Gift Tools**, **Economy Mode**, **Auto-Tame**, and optional **Allied Companion/Puppet AI** without altering manual combat, enemy AI, or underlying skill balance.
 
 **Companion Mods:**
 - [奇遇选项效果预览与筑基对比｜明示抉择 / Clear Choices](https://steamcommunity.com/sharedfiles/filedetails/?id=3852208722)

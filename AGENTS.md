@@ -26,7 +26,7 @@ tools/verify.sh ../crafting-optimizer/mod ../clear-choices/mod   # and all three
 
 - Benches run on the game's bundled .NET 10 (`$GAME_DIR/dotnet/dotnet`). System .NET 11 breaks Harmony 2.4.2.
 - Steam updates `data_Xgame_windows_x86_64/`. The Linux data folder can be several versions old, so never build against it.
-- Workshop ships one DLL to every branch, and the default branch is usually older than `bugbeta`. `verify.sh` checks game members against the old build in the Linux data folder (or `GUIXU_COMPAT_BIN`). Put anything it reports in `GameCompat.cs`. Do not run `sync-native-data.py` on the real game folder without keeping a copy of the old build.
+- Only the latest `bugbeta` branch is supported, and the Workshop pages say so. Workshop still ships one DLL to every branch, and the default branch is usually older than `bugbeta`. `verify.sh` checks game members against the old build in the Linux data folder (or `GUIXU_COMPAT_BIN`). Put anything it reports in `GameCompat.cs`. Do not run `sync-native-data.py` on the real game folder without keeping a copy of the old build.
 - `mod/config.json` is git-ignored but ships in the package. Keep it byte-identical to the last release; players edit that same file. `verify.sh` checks the hash.
 - The headless checks cannot see a UI hook that binds but finds no node to attach to. After UI changes or a game patch, run `tools/ui-smoke/run.sh zh <mod-dir>...` (then `en`) and look at the screenshots.
 - After a game patch, read `$GAME_DIR/modding/changes/`, run `verify.sh`, then fix whatever the loader check reports. A hook that binds can still be semantically wrong, so check the decompiled method too.

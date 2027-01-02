@@ -43,6 +43,14 @@ dotnet run --project tools/workshop-uploader/GuixuWorkshopUploader.csproj -c Rel
   upload --mod-dir mod --description-file docs/workshop-description.bbcode --change-note "v0.1.1: ..." --json
 ```
 
+### 6. Change only the description of an existing item
+Leaves the mod files alone, so players download nothing and keep their settings.
+
+```bash
+dotnet run --project tools/workshop-uploader/GuixuWorkshopUploader.csproj -c Release -- \
+  describe --mod-dir mod --description-file docs/workshop-description.bbcode --json
+```
+
 ## Steamworks Native Library Resolution
 - **Linux**: checks `--steam-lib`, `GUIXU_STEAM_API_LIB`, adjacent `libsteam_api.so`, `$HOME/.local/share/Steam/steamapps/common/GuixuMortalRealm/libsteam_api.so`, and `$HOME/.local/share/Steam/linux64/steamclient.so`. (Because Guixu currently only ships Windows `steam_api64.dll`, Linux uploaders should pass a Steamworks SDK `libsteam_api.so` via `--steam-lib` or `GUIXU_STEAM_API_LIB`.)
 - **Windows**: checks `--steam-lib`, `GUIXU_STEAM_API_LIB`, adjacent `steam_api64.dll`, and the game's `data_Xgame_windows_x86_64/steam_api64.dll`.

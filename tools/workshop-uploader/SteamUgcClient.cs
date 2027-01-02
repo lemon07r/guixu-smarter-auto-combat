@@ -369,6 +369,18 @@ internal static class SteamUgcClient
         return (true, id, submitted.Value.UserNeedsToAcceptWorkshopLegalAgreement, "");
     }
 
+    public static (bool Ok, string Error) UpdateDescription(ulong id, string description, string language)
+    {
+        nint ugc = SteamUgc();
+        ulong update = StartItemUpdate(ugc, AppId, id);
+        if (!SetItemUpdateLanguage(ugc, update, language) || !SetItemDescription(ugc, update, description))
+        {
+            return (false, "Steam rejected the description.");
+        }
+        var submitted = AwaitCall<SubmitItemUpdateResult>(GetSteamUtils(), SubmitItemUpdate(ugc, update, null), 3404, timeoutMs: 300_000);
+        return submitted?.Result == 1 ? (true, "") : (false, $"Steam SubmitItemUpdate failed (result={submitted?.Result ?? -1}).");
+    }
+
     private static (int Result, ulong PublishedFileId, bool NeedsLegal)? AwaitCreateItem(nint utils, ulong call)
     {
         if (OperatingSystem.IsWindows())

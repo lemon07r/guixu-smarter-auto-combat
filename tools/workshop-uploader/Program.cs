@@ -50,7 +50,8 @@ internal static class Program
             "pack" => RunPack(opts, json),
             "status" => RunStatus(opts, json),
             "upload" => RunUpload(opts, json),
-            _ => throw new ArgumentException($"Unknown subcommand '{cmd}'. Use validate, pack, status, or upload.")
+            "describe" => RunDescribe(opts, json),
+            _ => throw new ArgumentException($"Unknown subcommand '{cmd}'. Use validate, pack, status, upload, or describe.")
         };
     }
 
@@ -300,6 +301,51 @@ internal static class Program
         }
     }
 
+    private static int RunDescribe(Dictionary<string, string?> opts, bool json)
+    {
+        var manifest = ModStager.LoadManifest(Path.GetFullPath(opts.GetValueOrDefault("mod-dir") ?? "."));
+        if (!ulong.TryParse(opts.GetValueOrDefault("workshop-id") ?? manifest.WorkshopId, out ulong id) || id == 0)
+        {
+            throw new InvalidOperationException("No valid workshopId in mod.json or --workshop-id.");
+        }
+        string? description = ReadTextOrOption(opts, "description", "description-file");
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            throw new ArgumentException("Pass --description or --description-file.");
+        }
+        int bytes = Encoding.UTF8.GetByteCount(description);
+        if (bytes >= 8000)
+        {
+            throw new InvalidOperationException($"Description is {bytes} bytes; Steam allows fewer than 8000.");
+        }
+
+        bool dryRun = opts.ContainsKey("dry-run");
+        if (!dryRun)
+        {
+            var conn = SteamUgcClient.Connect();
+            if (!conn.Ok)
+            {
+                throw new InvalidOperationException(conn.Error);
+            }
+            try
+            {
+                var res = SteamUgcClient.UpdateDescription(id, description, opts.GetValueOrDefault("language") ?? "english");
+                if (!res.Ok)
+                {
+                    throw new InvalidOperationException(res.Error);
+                }
+            }
+            finally
+            {
+                SteamUgcClient.Disconnect();
+            }
+        }
+        Console.WriteLine(json
+            ? JsonSerializer.Serialize(new { ok = true, dryRun, workshopId = id.ToString(), bytes })
+            : $"{(dryRun ? "[DRY-RUN] Would update" : "Updated")} description of {id} ({bytes} bytes)");
+        return 0;
+    }
+
     private static string ResolveDefaultTitle(ModManifest manifest)
     {
         bool hasEn = !string.IsNullOrWhiteSpace(manifest.NameEn);
@@ -357,6 +403,7 @@ Usage:
                           [--tags <t1,t2>] [--visibility public|friends|private|unlisted]
                           [--language english|schinese] [--preview <png>]
                           [--no-write-manifest] [--dry-run] [--json]
+  guixu-workshop describe --mod-dir <dir> --description-file <f> [--language <l>] [--dry-run] [--json]
 """);
     }
 }
