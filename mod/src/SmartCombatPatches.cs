@@ -38,7 +38,10 @@ public static class SmartCombatPatches
         PatchMethod(harmony, AccessTools.Method(brains, "StandSlot"),
             postfix: nameof(StandSlotPostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "Evade"),
+            prefix: nameof(EvadePrefix),
             postfix: nameof(EvadePostfix));
+        PatchMethod(harmony, AccessTools.Method(brains, "Decide"),
+            postfix: nameof(DecidePostfix));
         PatchMethod(harmony, AccessTools.Method(brains, "WantsPill"),
             prefix: nameof(WantsPillPrefix),
             postfix: nameof(WantsPillPostfix));
@@ -101,7 +104,7 @@ public static class SmartCombatPatches
                 if (u.IsPlayer)
                 {
                     var baseBrain = u.Brain ?? setup.Brain;
-                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain) };
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, u, setup) };
                 }
                 else if (ModConfig.Current.SmartPetAi && SmartPetAi.IsPlayerBeast(u, playerTeam, playerId))
                 {
@@ -111,7 +114,7 @@ public static class SmartCombatPatches
                 else if (ModConfig.Current.SmartAllyAi && SmartPetAi.IsAlliedCompanion(u, playerTeam))
                 {
                     var baseBrain = u.Brain ?? setup.Brain;
-                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain) };
+                    tunedUnits[i] = u with { Brain = SmartBrainFactory.TuneForPlayer(baseBrain, u, setup) };
                 }
                 else
                 {
@@ -303,8 +306,87 @@ public static class SmartCombatPatches
         }
     }
 
-    private static void EvadePostfix(object self, CombatSetup setup, ref Spot? __result, ref bool dash)
+    private const int Windup = 1, Recover = 2;
+    private static object? _evading;
+
+    // Vanilla stops looking for hits to dodge while a move is being cast, although most moves let the caster walk.
+    private static void EvadePrefix(object self, out int __state)
     {
+        __state = 0;
+        if (!ModConfig.Current.Enabled || !StageAccess.IsPlayer(self))
+        {
+            return;
+        }
+        int phase = StageAccess.Phase(self);
+        if (phase is Recover or Windup && StageAccess.CanMove(self))
+        {
+            __state = phase;
+            StageAccess.SetPhase(self, 0);
+        }
+    }
+
+    // Vanilla neither attacks nor leads its aim while dodging, and stops shooting while it backs away to its range.
+    private static void DecidePostfix(object self, object units, CombatSetup setup, object threats, object rng, object pace, ref CombatCommand __result)
+    {
+        bool backing = ModConfig.Current.Enabled && StageAccess.IsPlayer(self) && __result.Move != default && GameCompat.FirstSlot(__result.HeldSlots) < 0
+            && StageAccess.Start(self).Brain is { KeepRange: true };
+        if (!ReferenceEquals(_evading, self) && !backing)
+        {
+            return;
+        }
+        _evading = null;
+        if (__result.Dash || StageAccess.TargetId(self) is not { } id)
+        {
+            return;
+        }
+        object? target = null;
+        foreach (var unit in (IEnumerable)units)
+        {
+            if (StageAccess.UnitId(unit) == id)
+            {
+                target = unit;
+                break;
+            }
+        }
+        if (target == null)
+        {
+            return;
+        }
+        if (StageAccess.Phase(self) != 0)
+        {
+            __result = __result with { Aim = StageAccess.AimAt(self, target, setup) };
+            return;
+        }
+        if (!StageAccess.CanAct(self) || StageAccess.Charging(self) != null)
+        {
+            return;
+        }
+        var next = StageAccess.SkillIntent(self, target, units, setup, threats, rng, pace, __result);
+        int slot = GameCompat.FirstSlot(next.HeldSlots);
+        if (slot >= 0 && !StageAccess.RootsBody(self, StageAccess.SlotSpec(StageAccess.SkillsArray(self).GetValue(slot)!), setup))
+        {
+            __result = next;
+        }
+    }
+
+    private static void EvadePostfix(object self, CombatSetup setup, int __state, ref Spot? __result, ref bool dash)
+    {
+        if (__state != 0)
+        {
+            StageAccess.SetPhase(self, __state);
+            if (__state == Windup)
+            {
+                dash = false;
+            }
+        }
+        if (__result.HasValue && StageAccess.IsPlayer(self) && ModConfig.Current.Enabled)
+        {
+            _evading = self;
+        }
+        if (__state == Windup)
+        {
+            return;
+        }
         if (!__result.HasValue || dash || !ModConfig.Current.Enabled)
         {
             return;

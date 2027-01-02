@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 using Guixu.Stage.Combat;
 using Guixu.Stage.Contracts;
@@ -58,6 +59,13 @@ internal static class StageAccess
     public static Func<SkillSpec, CombatSetup, Func<EffectSpec, bool>, bool> Carries { get; private set; } = (_, _, _) => false;
     public static Func<EffectSpec, bool> Controlling { get; private set; } = _ => false;
 
+    public static Func<object, bool> CanMove { get; private set; } = _ => false;
+    public static Action<object, int> SetPhase { get; private set; } = (_, _) => { };
+    public static Func<object, string?> TargetId { get; private set; } = _ => null;
+    public static Func<object, object, CombatSetup, Spot> AimAt { get; private set; } = null!;
+    public static Func<object, SkillSpec, CombatSetup, bool> RootsBody { get; private set; } = (_, _, _) => true;
+    public static Func<object, object, object, CombatSetup, object, object, object, CombatCommand, CombatCommand> SkillIntent { get; private set; } = null!;
+
     public static bool EnsureBound()
     {
         if (IsBound)
@@ -115,6 +123,13 @@ internal static class StageAccess
             Carries = AccessTools.MethodDelegate<Func<SkillSpec, CombatSetup, Func<EffectSpec, bool>, bool>>(
                 AccessTools.Method(BrainsType, "Carries"));
             StandingDistance = BuildStandingDistance(BrainsType, UnitStateType);
+
+            CanMove = PropGetter<bool>(UnitStateType, "CanMove");
+            SetPhase = EnumPropAsIntSetter(UnitStateType, "Phase");
+            TargetId = PropGetter<string?>(UnitStateType, "TargetId");
+            AimAt = StaticCall<Func<object, object, CombatSetup, Spot>>(BrainsType, "AimAt");
+            RootsBody = StaticCall<Func<object, SkillSpec, CombatSetup, bool>>(BrainsType, "RootsBody");
+            SkillIntent = StaticCall<Func<object, object, object, CombatSetup, object, object, object, CombatCommand, CombatCommand>>(BrainsType, "SkillIntent");
 
             IsBound = true;
             BindError = null;
@@ -195,6 +210,29 @@ internal static class StageAccess
         var cast = Expression.Convert(p, type);
         var access = Expression.Convert(Expression.Property(cast, prop), typeof(int));
         return Expression.Lambda<Func<object, int>>(access, p).Compile();
+    }
+
+    private static Action<object, int> EnumPropAsIntSetter(Type type, string name)
+    {
+        var prop = AccessTools.Property(type, name) ?? throw new MissingMemberException(type.FullName, name);
+        var p = Expression.Parameter(typeof(object), "o");
+        var v = Expression.Parameter(typeof(int), "v");
+        var assign = Expression.Assign(Expression.Property(Expression.Convert(p, type), prop), Expression.Convert(v, prop.PropertyType));
+        return Expression.Lambda<Action<object, int>>(assign, p, v).Compile();
+    }
+
+    // Calls a static method through a delegate whose internal-typed parameters are passed as object.
+    private static TDelegate StaticCall<TDelegate>(Type type, string name) where TDelegate : Delegate
+    {
+        var m = AccessTools.Method(type, name) ?? throw new MissingMethodException(type.FullName, name);
+        var target = m.GetParameters();
+        var mine = typeof(TDelegate).GetMethod("Invoke")!.GetParameters().Select(p => Expression.Parameter(p.ParameterType)).ToArray();
+        if (mine.Length != target.Length)
+        {
+            throw new MissingMethodException(type.FullName, name);
+        }
+        var args = mine.Select((p, i) => p.Type == target[i].ParameterType ? (Expression)p : Expression.Convert(p, target[i].ParameterType));
+        return Expression.Lambda<TDelegate>(Expression.Call(m, args), mine).Compile();
     }
 
     private static Func<object, TArg, TRes> InstanceFunc1<TArg, TRes>(Type type, string name)

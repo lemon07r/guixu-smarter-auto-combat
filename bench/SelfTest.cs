@@ -139,6 +139,47 @@ internal static partial class Program
             RunAutoHandoffSelfTests(() => BattleBench.Begin(MakeMatchup("self-test", Human(kit, foundation, carry), player).Slots,
                 BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup, Check);
 
+            Check("only kits whose free attacks are ranged keep their distance", () =>
+            {
+                bool Keeps(string school)
+                {
+                    var setup = BattleBench.Begin(MakeMatchup("self-test", Human(kits.Single(k => k.Book.Class == school), foundation), qi).Slots, BattleBenchMode.Spar, catalog, SelfTestSeed).Session.Setup;
+                    var me = setup.Units.First(u => u.IsPlayer);
+                    return SmartBrainFactory.TuneForPlayer((me.Brain ?? setup.Brain) with { KeepRange = false }, me, setup).KeepRange;
+                }
+                var keeps = kits.Select(k => k.Book.Class).Where(Keeps).ToList();
+                return (keeps.Contains("fire") && !keeps.Contains("sword") && !keeps.Contains("fist"), string.Join(", ", keeps));
+            });
+            Check("player dodges during a cast and attacks while dodging", () =>
+            {
+                var probe = new Harmony("bench.evade_probe");
+                probe.Patch(AccessTools.Method(typeof(CombatWorld).Assembly.GetType("Guixu.Stage.Combat.Brains"), "Evade"),
+                    postfix: new HarmonyMethod(typeof(EvadeProbe), nameof(EvadeProbe.Postfix)) { priority = Priority.Last });
+                try
+                {
+                    EvadeProbe.MidCast = 0;
+                    int attacks = 0;
+                    for (long seed = SelfTestSeed; seed < SelfTestSeed + 4; seed++)
+                    {
+                        var setup = BattleBench.Begin(MakeMatchup("self-test", Human(kit, foundation), player).Slots, BattleBenchMode.Spar, catalog, seed).Session.Setup;
+                        string me = setup.Units.First(u => u.IsPlayer).Id;
+                        var world = new CombatWorld(setup);
+                        for (int step = 0; step < 1200 && world.Status == CombatStatus.Running && world.Waiting == null; step++)
+                        {
+                            EvadeProbe.Dodging = false;
+                            world.Advance(0.05, CombatCommand.None with { Auto = true });
+                            bool cast = world.DrainEvents().Any(e => e.Kind == CombatEventKind.Cast && e.Source == me);
+                            if (cast && EvadeProbe.Dodging) attacks++;
+                        }
+                    }
+                    return (EvadeProbe.MidCast > 0 && attacks > 0, $"{EvadeProbe.MidCast} dodge decisions during a cast, {attacks} casts started while dodging");
+                }
+                finally
+                {
+                    probe.UnpatchAll(probe.Id);
+                }
+            });
+
             (int Talismans, int Pills, int ManaCasts, int MinFocus, int FocusCap, int Wins) RunFights(
                 string consumableMode, string manaMode, BattleBenchSlot[] slots, int seedCount = SelfTestSeedCount)
             {
@@ -366,6 +407,19 @@ internal static partial class Program
         RunTreasureCacheSelfTests(catalog, Check);
 
         return failures == 0 ? 0 : 1;
+    }
+
+    private static class EvadeProbe
+    {
+        public static bool Dodging;
+        public static int MidCast;
+
+        public static void Postfix(object self, Spot? __result)
+        {
+            if (!__result.HasValue || !StageAccess.IsPlayer(self)) return;
+            Dodging = true;
+            if (StageAccess.Phase(self) == 1) MidCast++;
+        }
     }
 
     private static void RunAutoChatSelfTests(IContentCatalog catalog, Action<string, Func<(bool Passed, string Reason)>> check)
