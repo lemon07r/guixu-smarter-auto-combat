@@ -88,6 +88,7 @@ public static class ProbeMod
         string second = Sum(); Log($"{(first == second ? "" : "FAIL ")}save reloaded {second}"); await Save(3);
         await Pet(Load, Save);
         await Step("choices", () => Choices(router, Load));
+        await Step("real rolls", () => RealRolls(router, Load));
         Call(B, "CreateWorldForDiagnostics", 4242); router.Navigate(ScreenId.Location); await Wait(120); await Tips("86-story", new(), story: true);
         await Load(2);
         // Cross a month end with the mods' monthly hooks running.
@@ -101,13 +102,73 @@ public static class ProbeMod
         var w = F<WorldSnapshot>(B, "_activeWorld")!; var who = w.Characters.First(c => c.PersonId != w.PlayerPersonId && c.IsAlive && c.AgeYears >= 18);
         Call(B, "AdoptWorld", w with { Contracts = w.ContractList.Append(Xgame.Application.Contracting.ContractService.NewLoan("probe.loan", who.PersonId, w.PlayerPersonId, 300, content.LendingModel, w.PlayerLocationId, w.CurrentDate)).ToArray() });
         PendingChoiceEvent? now = null; var screen = router.CurrentControl!; var port = V(V(screen, "Context")!, "World")!; var get = AccessTools.Property(port.GetType(), "GetPendingChoice");
-        get.SetValue(port, (Func<PendingChoiceEvent?>)(() => now));
+        var original = get.GetValue(port); get.SetValue(port, (Func<PendingChoiceEvent?>)(() => now));
         foreach (string kind in new[] { "debt_at_door", "ransom_at_door", "kin_beast_attack", "road.stranded_youth" }.Where(k => content.Events.ForKind(k) != null))
         {
             var t = content.Events.ForKind(kind)!; now = new PendingChoiceEvent(t.Title, t.Body, t.OptionList, t.Kind, FigurePersonId: who.PersonId);
             var before = Tooltips(); Call(screen, "PresentDoorChoice", false); await Tips("84-choice-" + kind, before);
             now = null; var ui = V(screen, "_ui")!; Call(ui, "ClosePopup"); Call(ui, "Close"); await Wait(20);
         }
+        get.SetValue(port, original);
+    }
+    // Clear Choices' opt-in real results: switched on and off over open choices, then the choice is made and compared.
+    static async Task RealRolls(ScreenRouter router, Func<int, Task<bool>> load)
+    {
+        var mod = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "clear.choices"); if (mod?.GetType("ClearChoices.ModConfig") is not { } type) return;
+        var cfg = AccessTools.Property(type, "Current")!.GetValue(null)!; var show = type.GetProperty("ShowRealRolls")!; var content = F<IContentCatalog>(B, "_content")!;
+        Log($"{((bool)show.GetValue(cfg)! ? "FAIL " : "")}real rolls off by default");
+        void Dismiss(params string[] more) { foreach (var b in Buttons("").Where(b => b.Text is "知道了" or "Got it" || more.Contains(b.Text))) b.EmitSignal(BaseButton.SignalName.Pressed); }
+        async Task<string> Hover(Control c) { var on = c.GetViewport().GetFinalTransform() * c.GetGlobalTransformWithCanvas() * (c.Size / 2); foreach (var q in new[] { new Vector2(5, 5), on - new Vector2(3, 0), on }) { Input.ParseInputEvent(new InputEventMouseMotion { Position = q, GlobalPosition = q }); await Wait(20); } return c.TooltipText; }
+        async Task<Dictionary<string, (Button B, string Tip)>> Options(string shot, Func<Button, bool> mine)
+        {
+            var result = new Dictionary<string, (Button, string)>(); List<Button> Found() => Buttons("").Where(b => b.TooltipText.Length > 0 && mine(b)).ToList();
+            for (int i = 0; i < 90 && Found().Count == 0; i++) { await Wait(10); Dismiss(); }
+            foreach (var c in Found().AsEnumerable().Reverse())
+            {
+                show.SetValue(cfg, false); string off = await Hover(c); show.SetValue(cfg, true); string real = await Hover(c); show.SetValue(cfg, false); string back = await Hover(c); show.SetValue(cfg, true); var master = type.GetProperty("Enabled")!; master.SetValue(cfg, false); string none = await Hover(c); master.SetValue(cfg, true); real = await Hover(c); if (none.Contains("真实") || none.Contains("Real ")) Log("FAIL real result shown with the mod off: " + c.Name);
+                result[c.Name] = (c, real); Log($"{(back == off && !off.Contains("真实") && !off.Contains("Real ") ? "" : "FAIL ")}real {shot} {c.Name}: {(off == real ? "same with it on" : "changes with it on")}: " + real.Replace("\n", " / "));
+            }
+            await Wait(60); await B.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); B.GetViewport().GetTexture().GetImage().SavePng($"{Dir}/{Tag}-{shot}.png"); return result;
+        }
+        try
+        {
+            async Task<HashSet<ulong>> Map() { router.Navigate(ScreenId.EastRidgeMap); await Wait(150); for (int i = 0; i < 6; i++) { Dismiss(); await Wait(10); } return Tooltips(); }
+            var preview = AccessTools.Method(mod.GetType("ClearChoices.RoadEventPreviewer"), "BuildPreviews")!; WorldSnapshot World() => F<WorldSnapshot>(B, "_activeWorld")!;
+            await load(2); var before = await Map(); Log("real encounter " + Call(B, "SeedTravelEncounterForDiagnostics", "")); Call(router.CurrentControl!, "PresentPendingChoiceForDiagnostics"); await Wait(60);
+            var beast = await Options("87-real-beast", b => !before.Contains(b.GetInstanceId()));
+            var away = beast.Values.FirstOrDefault(o => o.Tip.Contains("脱身成功") || o.Tip.Contains("被追上") || o.Tip.Contains("Real Result")); Log($"{(away.B == null ? "FAIL " : "")}real beast options {beast.Count}");
+            foreach (var (what, marks) in new[] { ("pouch", new[] { "袋中", "Inside ·" }), ("contest", new[] { "真实结果：", "Real Result:" }) })
+            {
+                await load(2); before = await Map(); string? kind = null, id = null, tip = null; int asked = 0;
+                show.SetValue(cfg, true);
+                foreach (var t in content.Events.All.Where(t => t.Kind.StartsWith("road.") && !t.HasDialogue))
+                {
+                    Call(B, "SeedRoadEventForDiagnostics", t.Kind); if (Call(B, "GetPendingChoice") is not PendingChoiceEvent c || c.Kind != t.Kind || c.Dialogue != null) continue; asked++;
+                    var hit = ((IEnumerable<KeyValuePair<string, string>>)preview.Invoke(null, new object?[] { content, World(), c })!).FirstOrDefault(x => marks.Any(x.Value.Contains) && !(c.Disabled?.ContainsKey(x.Key) ?? false));
+                    if (hit.Key != null) { (kind, id, tip) = (t.Kind, c.Options.First(o => o.Id == hit.Key).Label, hit.Value); break; }
+                }
+                if (kind == null) { Log($"FAIL real {what}: none in {asked} events"); continue; }
+                Call(router.CurrentControl!, "PresentPendingChoiceForDiagnostics"); await Wait(60); var found = await Options("88-real-" + what, b => !before.Contains(b.GetInstanceId()));
+                var pick = found.Values.FirstOrDefault(o => marks.Any(o.Tip.Contains)); if (pick.B == null) { Log($"FAIL real {what} {kind}: {id} shows nothing on screen"); continue; }
+                var was = World(); var ids = was.LootContainerList.Select(x => x.Id).ToHashSet(); pick.B.EmitSignal(BaseButton.SignalName.Pressed); await Wait(150);
+                var now = World(); var bag = now.LootContainerList.FirstOrDefault(x => !ids.Contains(x.Id));
+                var names = bag == null ? new List<(string Label, string Value)>() : ((IEnumerable<(string Label, string Value)>)AccessTools.Method(mod.GetType("ClearChoices.RealRolls"), "Contents")!.Invoke(null, new object[] { bag, content })!).ToList();
+                var missing = names.Where(n => !pick.Tip.Contains(n.Label)).Select(n => n.Label).ToList();
+                Log($"{(missing.Count > 0 || what == "pouch" && bag == null ? "FAIL " : "")}real {what} {kind} chosen: stones {was.PlayerCharacter.SpiritStones} then {now.PlayerCharacter.SpiritStones}, mood {was.PlayerCharacter.Mood} then {now.PlayerCharacter.Mood}, bag {string.Join(", ", names.Select(n => n.Label + n.Value))}, missing {string.Join(",", missing)}, says {string.Join(" / ", All(B.GetTree().Root).OfType<Label>().Where(l => l.IsVisibleInTree() && l.Text.Length > 12).Select(l => l.Text).TakeLast(4))}");
+                await Shot("88-real-" + what + "-after");
+            }
+            await load(2); var w = F<WorldSnapshot>(B, "_activeWorld")!; string seed = "probe|samsara"; var record = new SamsaraRecord(Trips: 1, Journey: new SamsaraJourney(seed, w.CurrentDate, Xgame.Application.Samsara.SamsaraFacts.Of(w, content, seed)));
+            Call(B, "AdoptWorld", w with { Characters = w.Characters.Select(c => c.PersonId == w.PlayerPersonId ? c with { Samsara = record } : c).ToList() });
+            var lamp = ((IReadOnlyList<SamsaraBirth>)Call(B, "SamsaraLamps")!)[0]; Log($"real samsara begins {Call(B, "BeginSamsaraLife", lamp.Id)} as {lamp.Id}"); router.Navigate(ScreenId.Samsara);
+            for (int round = 0; round < 3; round++)
+            {
+                for (int i = 0; i < 300 && Buttons("SamsaraOption_").Count == 0; i++) { await Wait(10); Dismiss("下一年", "Next Year", "Next year"); }
+                await Wait(40); var asked = await Options("89-real-samsara-" + round, b => b.Name.ToString().StartsWith("SamsaraOption_")); if (asked.Count == 0) { Log("FAIL real samsara asked nothing"); break; }
+                var life = F<Xgame.Application.Samsara.SamsaraLife>(B, "_samsaraLife")!; int picks = life.Picks.Count; asked["SamsaraOption_0"].B.EmitSignal(BaseButton.SignalName.Pressed); await Wait(20);
+                var row = life.Picks.LastOrDefault(); bool right = life.Picks.Count == picks + 1 && asked["SamsaraOption_0"].Tip.Contains(Tag == "zh" ? $"，+{row!.Wisdom} 阅历" : $", +{row!.Wisdom} experience"); Log($"{(right ? "" : "FAIL ")}real samsara chosen: {row?.How} +{row?.Wisdom} back {row?.Back}"); if (life.Over) break;
+            }
+        }
+        finally { show.SetValue(cfg, false); }
     }
     static HashSet<ulong> Tooltips() => All(B.GetTree().Root).OfType<Control>().Where(c => c.IsVisibleInTree() && c.TooltipText.Length > 0).Select(c => c.GetInstanceId()).ToHashSet();
     static async Task Tips(string shot, HashSet<ulong> before, bool story = false)
